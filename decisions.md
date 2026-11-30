@@ -2774,3 +2774,17 @@ Plan, cutover order and rollback: [docs/specs/org-domain-migration.md](./docs/sp
 - **Not part of the 104:** six hits after 2026-11-26 16:38 UTC are the agent's own test requests (`_rsc=probe*`).
 
 **Revisit if:** the hits do not fall within about two days (look for a bot or a client that is not a stale tab), or a visitor reports a full-page reload or a blank page after clicking a link.
+
+---
+
+## 2026-11-30 — Legislator link verifier: name what broke; throttling is a warning, a dead link is a failure
+
+**Status: in review (PR #346, draft).** The weekly verifier had failed every run since 2026-10-19 on one real 404 (Governor Beshear's Open States "webform" link, `https://governor.ky.gov/contact/contact-us`), but the job log never named it.
+
+- **Rules now live in `src/lib/legislator-link-verify.ts`, unit-tested.** Redirects are followed and the final status decides. Status 0, 408, 429 and 5xx are transient: retried with backoff that honours `Retry-After` (capped at 10 s), then recorded as warnings. A HEAD 4xx is re-asked with GET before it counts. 404/410 and other definitive 4xx fail the job. Social bot blocks and LegiScan HTML 403s stay warnings.
+- **429 changed from failure to warning on every host.** A rate limit says nothing about whether the page exists; the previous rule failed the job on a 429 from any non-social host.
+- **Per-host circuit breaker (5 transient results in a row).** A host that times out on every request cost ~1 min per URL and would have hit the job timeout with no report; its remaining URLs are now warnings without probing. A 404 or a success resets the count, so a host with real broken links keeps being probed.
+- **Every mode prints each broken URL and status**, plus one `::error` annotation per link and a step-summary table under Actions.
+- **Not decided here:** the data fix for the governor link (sync-time replacement vs. upstream Open States fix); see TASKS.md.
+
+**Revisit if:** a host starts answering 429 on most runs (warnings would then hide its coverage; give it a `HOST_LIMITS` entry instead), or a real dead link is reported by a visitor that the verifier recorded as a warning.
