@@ -207,9 +207,27 @@ function classifyLinkHost(host: string): LegislatorLinkCategory {
 }
 
 /**
+ * Open States URLs known to be dead, mapped to the page the owning site now links to.
+ * The legislator sync rewrites `external_links` from Open States on every run (daily on
+ * Vercel, weekly in `legislator-links-weekly.yml`), so a fix made only in the database
+ * is undone by the next sync. The weekly link verifier is what finds these.
+ * Remove an entry once Open States carries the new URL.
+ */
+const DEAD_UPSTREAM_LINK_REPLACEMENTS: Readonly<Record<string, string>> = {
+  // 404 since the governor.ky.gov redesign (first failing verifier run 2026-10-19). The
+  // site's own "Contact Us" and "Send an Email" links now go to this constituent-services webform.
+  'https://governor.ky.gov/contact/contact-us': 'https://ppc.ky.gov/cservices/constituent-services',
+};
+
+/** The replacement for a known-dead upstream URL, or the URL unchanged. Matches with or without a trailing slash. */
+export function replaceDeadUpstreamLink(url: string): string {
+  return DEAD_UPSTREAM_LINK_REPLACEMENTS[url] ?? DEAD_UPSTREAM_LINK_REPLACEMENTS[url.replace(/\/+$/, '')] ?? url;
+}
+
+/**
  * Build the JSONB `external_links` array from Open States raw `links[]`.
- * Normalizes URLs to HTTPS, drops obsolete LRC hosts, preserves `note`,
- * dedupes by canonical URL.
+ * Normalizes URLs to HTTPS, swaps known-dead upstream URLs for their replacements,
+ * drops obsolete LRC hosts, preserves `note`, dedupes by canonical URL.
  */
 export function buildLegislatorExternalLinks(
   rawLinks: Array<{ url?: string; note?: string }> | null | undefined,
@@ -218,8 +236,9 @@ export function buildLegislatorExternalLinks(
   const seen = new Set<string>();
   const out: LegislatorExternalLink[] = [];
   for (const item of rawLinks) {
-    const url = normalizeHttpsUrl(typeof item?.url === 'string' ? item.url : null);
-    if (!url) continue;
+    const normalized = normalizeHttpsUrl(typeof item?.url === 'string' ? item.url : null);
+    if (!normalized) continue;
+    const url = replaceDeadUpstreamLink(normalized);
     const host = hostnameOf(url);
     if (!host || isObsoleteKyLrcHostname(host)) continue;
     if (seen.has(url)) continue;

@@ -3,14 +3,17 @@
  * Systematically verify reachability of legislator outbound URLs in ky_legislators.
  *
  * Checks (when present): lrc_profile_url, website, Ballotpedia (resolved), LegiScan person page.
- * Non-LegiScan: HEAD first; on 405/501 or HEAD failure, retries with GET (Range: bytes=0-0, then full GET).
+ * Probe and verdict rules live in `src/lib/legislator-link-verify.ts` (unit-tested): redirects are
+ * followed; HEAD first, and a HEAD 4xx/405/501 is re-asked with GET before it counts.
  *
- * Transient signals (any 5xx — e.g. legislature.ky.gov 503 under load — or status 0 / connection drop)
- * are retried with exponential backoff + jitter, and any that still don't resolve are recorded as
- * **skip** (server unavailable / transient), NOT a failure. This mirrors `classifyLinkStatus`
- * (src/lib/ky-committee-material-link-probe.ts): only a definitive 4xx (404/410) means a link is broken;
- * a host throttle or blip must never flip a good link to "failed" and page #errors. The skip count is
- * still surfaced in the summary so a genuine host-wide outage stays visible.
+ * Transient signals (status 0 / connection drop, 408, 429, any 5xx — e.g. legislature.ky.gov 503
+ * under load) are retried with exponential backoff + jitter (honouring Retry-After), and any that
+ * still don't resolve are recorded as **skip** (warning), NOT a failure. Only a definitive 4xx
+ * (404/410/…) means a link is broken; a host throttle or blip must never flip a good link to
+ * "failed" and page #errors. Skips are still listed so a genuine host-wide outage stays visible.
+ *
+ * Every mode (including --json) prints each broken URL with its status to stdout; under GitHub
+ * Actions each one is also an `::error` annotation and a row in the step summary.
  *
  * LegiScan: the public `legiscan.com/people/id/...` HTML is often **403** for scripts (Cloudflare). That shows as
  * `skip` in human output — the URL was still probed; the site blocked automation, not "missing link."
@@ -40,11 +43,23 @@ import { fetchLatestNonEmptySessionRoster } from '../src/lib/ky-legiscan-session
 import { makeHostGateRouter, type HostLimit } from '../src/lib/host-rate-gate';
 import { isLegiscanQuotaHoldError } from '../src/lib/legiscan-quota';
 import {
+  MAX_PROBE_ATTEMPTS,
+  classifyLinkProbe,
+  formatLinkReport,
+  githubErrorAnnotations,
+  makeHostCircuitBreaker,
+  probeWithRetry,
+  stepSummaryMarkdown,
+  type LinkFieldKey,
+  type LinkProbeResult,
+  type LinkReportRow,
+  type LinkVerdict,
+} from '../src/lib/legislator-link-verify';
+import {
   markSlackErrorNotified,
   notifyLegislatorLinksVerifySlack,
 } from '../src/lib/slack-webhook';
 
-const TIMEOUT_MS = 18_000;
 const CONCURRENCY = 6;
 /**
  * Per-host caps layered under the global pool.
@@ -60,21 +75,11 @@ const CONCURRENCY = 6;
 const HOST_LIMITS: Record<string, HostLimit> = {
   'legislature.ky.gov': { concurrency: 2, minSpacingMs: 400 },
 };
-/** Max probe attempts (initial + retries) for a URL that comes back transient (5xx/status-0). */
-const MAX_PROBE_ATTEMPTS = 3;
-/** Exponential-backoff base between transient retries; jitter added on top. */
-const RETRY_BASE_MS = 800;
 /** Small pre-probe jitter (ms) to spread the concurrency burst across the host. */
 const PROBE_JITTER_MS = 250;
 
-type FieldKey =
-  | 'lrc_profile_url'
-  | 'website'
-  | 'ballotpedia'
-  | 'legiscan'
-  | 'external_official'
-  | 'external_other'
-  | 'external_social';
+type FieldKey = LinkFieldKey;
+type ProbeResult = LinkProbeResult;
 
 interface Row {
   id: string;
@@ -91,15 +96,6 @@ interface LinkProbe {
   name: string;
   field: FieldKey;
   url: string;
-}
-
-interface ProbeResult {
-  ok: boolean;
-  status: number;
-  finalUrl: string;
-  error?: string;
-  /** LegiScan API refused the call because monthly quota is on sync hold — link is un-verifiable, not broken. */
-  quotaHold?: boolean;
 }
 
 function parseArgs(): {
@@ -140,30 +136,6 @@ function parseArgs(): {
     }
   }
   return { limit, json, strictLegiscan, httpLegiscanOnly, probeSocial, output };
-}
-
-/** Hosts that routinely return 401/403/429 to automated probes; we still record them but don't treat as failures. */
-const BOT_BLOCKING_HOSTS = new Set([
-  'twitter.com',
-  'x.com',
-  'facebook.com',
-  'fb.com',
-  'instagram.com',
-  'tiktok.com',
-  'linkedin.com',
-  'threads.net',
-  'truth.social',
-]);
-
-function isBotBlockedExempt(field: FieldKey, host: string, status: number): boolean {
-  if (status !== 401 && status !== 403 && status !== 429 && status !== 999) return false;
-  if (field === 'external_social') return BOT_BLOCKING_HOSTS.has(host.replace(/^www\./i, ''));
-  return false;
-}
-
-/** LegiScan blocks many automated GETs with 403; URL pattern is often still valid in a browser. */
-function isLegiscanPublic403Exempt(field: FieldKey, status: number, strictLegiscan: boolean): boolean {
-  return field === 'legiscan' && status === 403 && !strictLegiscan;
 }
 
 function legiscanPeopleIdFromPublicUrl(url: string): number | null {
@@ -269,86 +241,27 @@ function collectProbes(rows: Row[], probeSocial: boolean): LinkProbe[] {
   return probes;
 }
 
-function fetchOpts(method: 'HEAD' | 'GET', extraHeaders?: Record<string, string>): RequestInit {
-  return {
-    method,
-    redirect: 'follow',
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    headers: {
-      'User-Agent': 'KnowYourVoteKentucky-LinkVerifier/1.0 (integrity check; +https://www.kyvky.org)',
-      Accept: '*/*',
-      ...extraHeaders,
-    },
-  };
-}
-
-/**
- * Server-side / network signals that mean "inconclusive," not "broken link":
- * status 0 (connection dropped / timeout) or any 5xx (e.g. legislature.ky.gov 503
- * under the probe's concurrent load). Mirrors `classifyLinkStatus` — a transient
- * blip or host throttle must never be recorded as a dead link.
- */
-function isTransientStatus(status: number): boolean {
-  return status === 0 || (status >= 500 && status <= 599);
-}
-
-async function probeOnce(url: string): Promise<ProbeResult> {
-  try {
-    let res = await fetch(url, fetchOpts('HEAD'));
-    if (res.status === 405 || res.status === 501) {
-      res = await fetch(url, fetchOpts('GET', { Range: 'bytes=0-0' }));
-    }
-    const ok = res.status >= 200 && res.status < 400;
-    return { ok, status: res.status, finalUrl: res.url };
-  } catch {
-    try {
-      const res = await fetch(url, fetchOpts('GET', { Range: 'bytes=0-0' }));
-      const ok = res.status >= 200 && res.status < 400;
-      return { ok, status: res.status, finalUrl: res.url };
-    } catch {
-      try {
-        const res = await fetch(url, fetchOpts('GET'));
-        const ok = res.status >= 200 && res.status < 400;
-        return { ok, status: res.status, finalUrl: res.url };
-      } catch (e2: unknown) {
-        return {
-          ok: false,
-          status: 0,
-          finalUrl: url,
-          error: e2 instanceof Error ? e2.message : String(e2),
-        };
-      }
-    }
-  }
-}
-
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
- * Probe a URL, retrying transient (5xx/status-0) results with exponential backoff
- * + jitter before giving up. A small pre-probe jitter spreads the concurrency
- * burst so we don't provoke the host's rate limiter in the first place. Definitive
- * results (2xx/3xx, 404, …) return immediately — only transient signals retry.
+ * Retries belong inside the host gate so a backing-off URL keeps its slot rather than
+ * releasing it to a fresh burst. A small pre-probe jitter spreads the concurrency burst
+ * so we don't provoke the host's rate limiter in the first place.
  */
 const gateForUrl = makeHostGateRouter(HOST_LIMITS);
+const breaker = makeHostCircuitBreaker();
 
 async function probeUrl(url: string): Promise<ProbeResult> {
+  const run = async () => {
+    const skipped = breaker.openFor(url);
+    if (skipped) return skipped;
+    await sleep(Math.floor(Math.random() * PROBE_JITTER_MS));
+    const result = await probeWithRetry(url);
+    breaker.record(url, result);
+    return result;
+  };
   const gate = gateForUrl(url);
-  return gate ? gate(() => probeUrlUngated(url)) : probeUrlUngated(url);
-}
-
-async function probeUrlUngated(url: string): Promise<ProbeResult> {
-  await sleep(Math.floor(Math.random() * PROBE_JITTER_MS));
-  let result = await probeOnce(url);
-  for (
-    let attempt = 1;
-    attempt < MAX_PROBE_ATTEMPTS && !result.ok && isTransientStatus(result.status);
-    attempt++
-  ) {
-    await sleep(RETRY_BASE_MS * 2 ** (attempt - 1) + Math.floor(Math.random() * 400));
-    result = await probeOnce(url);
-  }
-  return result;
+  return gate ? gate(run) : run();
 }
 
 async function mapLimit<T, R>(items: T[], concurrency: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -404,67 +317,70 @@ async function main() {
     urlCache.set(uniqueUrls[i]!, probeResults[i]!);
   }
 
-  type RowOut = LinkProbe &
-    ProbeResult & {
-      exemptLegiscan403: boolean;
-      exemptSocialBlock: boolean;
-      exemptLegiscanQuota: boolean;
-      exemptTransient: boolean;
-      legiscanVia?: 'api' | 'http';
-    };
+  type RowOut = LinkProbe & ProbeResult & { verdict: LinkVerdict; legiscanVia?: 'api' | 'http' };
   const table: RowOut[] = [];
   for (const p of probes) {
-    if (p.field === 'legiscan' && useLegiscanApi) {
+    const viaApi = p.field === 'legiscan' && useLegiscanApi;
+    let r: ProbeResult;
+    if (viaApi) {
       const pid = legiscanPeopleIdFromPublicUrl(p.url);
-      const r =
+      r =
         pid != null
           ? await verifyLegiscanPersonViaApi(pid)
-          : ({ ok: false, status: 0, finalUrl: p.url, error: 'Could not parse people id from URL' } satisfies ProbeResult);
-      table.push({
-        ...p,
-        ...r,
-        exemptLegiscan403: false,
-        exemptSocialBlock: false,
-        exemptLegiscanQuota: r.quotaHold === true,
-        exemptTransient: r.quotaHold !== true && !r.ok && isTransientStatus(r.status),
-        legiscanVia: 'api',
-      });
-      continue;
+          : { ok: false, status: 0, finalUrl: p.url, error: 'Could not parse people id from URL' };
+    } else {
+      r = urlCache.get(p.url)!;
     }
-    const r = urlCache.get(p.url)!;
-    const exemptLegiscan403 = isLegiscanPublic403Exempt(p.field, r.status, strictLegiscan);
-    let host = '';
-    try {
-      host = new URL(p.url).hostname;
-    } catch {
-      // ignore
-    }
-    const exemptSocialBlock = !exemptLegiscan403 && isBotBlockedExempt(p.field, host, r.status);
-    const exemptTransient =
-      !r.ok && !exemptLegiscan403 && !exemptSocialBlock && isTransientStatus(r.status);
     table.push({
       ...p,
       ...r,
-      exemptLegiscan403,
-      exemptSocialBlock,
-      exemptLegiscanQuota: false,
-      exemptTransient,
-      legiscanVia: p.field === 'legiscan' ? 'http' : undefined,
+      verdict: classifyLinkProbe({ field: p.field, url: p.url, result: r, strictLegiscan }),
+      legiscanVia: p.field === 'legiscan' ? (viaApi ? 'api' : 'http') : undefined,
     });
   }
 
-  let failed = 0;
-  let skippedLegiscan403 = 0;
-  let skippedSocialBlock = 0;
-  let skippedLegiscanQuota = 0;
-  let skippedTransient = 0;
-  for (const row of table) {
-    if (row.exemptLegiscan403) skippedLegiscan403++;
-    else if (row.exemptLegiscanQuota) skippedLegiscanQuota++;
-    else if (row.exemptSocialBlock) skippedSocialBlock++;
-    else if (row.exemptTransient) skippedTransient++;
-    else if (!row.ok) failed++;
-  }
+  const count = (v: LinkVerdict) => table.filter((t) => t.verdict === v).length;
+  const failed = count('fail');
+  const skippedLegiscan403 = count('skip_legiscan_html_403');
+  const skippedLegiscanQuota = count('skip_legiscan_quota');
+  const skippedSocialBlock = count('skip_social_bot_block');
+  const skippedTransient = count('skip_transient');
+
+  const VERIFIER_NOTE: Partial<Record<LinkVerdict, string>> = {
+    skip_legiscan_html_403: 'legiscan_html_403_exempt',
+    skip_legiscan_quota: 'legiscan_quota_hold_exempt',
+    skip_social_bot_block: 'social_host_bot_block_exempt',
+    skip_transient: 'transient_server_unavailable_exempt',
+  };
+
+  const legApiN = table.filter((t) => t.legiscanVia === 'api').length;
+  const skipNote =
+    skippedLegiscan403 > 0 && !strictLegiscan ? ` | LegiScan HTTP skipped (403 bot block): ${skippedLegiscan403}` : '';
+  const quotaNote =
+    skippedLegiscanQuota > 0 ? ` | LegiScan API skipped (monthly quota on sync hold): ${skippedLegiscanQuota}` : '';
+  const socialNote =
+    skippedSocialBlock > 0 ? ` | Social hosts skipped (401/403/429 bot block): ${skippedSocialBlock}` : '';
+  const transientNote =
+    skippedTransient > 0
+      ? ` | Transient skipped (5xx/429/timeout after ${MAX_PROBE_ATTEMPTS} tries — server unavailable, not a dead link): ${skippedTransient}`
+      : '';
+  const apiNote =
+    useLegiscanApi && legApiN > 0
+      ? ` | LegiScan checked via API (getPerson): ${legApiN}`
+      : !useLegiscanApi && table.some((t) => t.field === 'legiscan')
+        ? ' | LegiScan: set LEGISCAN_API_KEY to validate people_id via API (public HTML often 403).'
+        : '';
+  const summaryLine = `Legislators: ${rows.length} | Link checks: ${table.length} (${uniqueUrls.length} unique HTTP URLs) | Failed: ${failed}${skipNote}${quotaNote}${socialNote}${transientNote}${apiNote}`;
+
+  const reportRows: LinkReportRow[] = table.map((t) => ({
+    name: t.name,
+    field: t.field,
+    url: t.url,
+    finalUrl: t.finalUrl,
+    status: t.status,
+    verdict: t.verdict,
+    ...(t.error ? { error: t.error } : {}),
+  }));
 
   if (json) {
     const payload = {
@@ -478,47 +394,22 @@ async function main() {
       strictLegiscan,
       probeSocial,
       legiscanVerification: useLegiscanApi ? 'legiscan_api_getperson' : 'public_http',
-      rows: table.map(
-        ({ exemptLegiscan403, exemptSocialBlock, exemptLegiscanQuota, exemptTransient, ...rest }) => ({
-          ...rest,
-          ...(exemptLegiscan403 ? { verifierNote: 'legiscan_html_403_exempt' } : {}),
-          ...(exemptLegiscanQuota ? { verifierNote: 'legiscan_quota_hold_exempt' } : {}),
-          ...(exemptSocialBlock ? { verifierNote: 'social_host_bot_block_exempt' } : {}),
-          ...(exemptTransient ? { verifierNote: 'transient_server_unavailable_exempt' } : {}),
-        }),
-      ),
+      rows: table.map(({ verdict, ...rest }) => ({
+        ...rest,
+        ...(VERIFIER_NOTE[verdict] ? { verifierNote: VERIFIER_NOTE[verdict] } : {}),
+      })),
     };
     const json2 = JSON.stringify(payload, null, 2);
     if (output) {
       fs.writeFileSync(output, json2, 'utf8');
       console.log(`Wrote ${output}`);
+      // The JSON goes to a file, so the job log needs the verdict itself: which URLs broke and why.
+      console.log(`${summaryLine}\n\n${formatLinkReport(reportRows)}`);
     } else {
       console.log(json2);
     }
   } else {
-    const legApiN = table.filter((t) => t.legiscanVia === 'api').length;
-    const skipNote =
-      skippedLegiscan403 > 0 && !strictLegiscan
-        ? ` | LegiScan HTTP skipped (403 bot block): ${skippedLegiscan403}`
-        : '';
-    const quotaNote =
-      skippedLegiscanQuota > 0
-        ? ` | LegiScan API skipped (monthly quota on sync hold): ${skippedLegiscanQuota}`
-        : '';
-    const socialNote = skippedSocialBlock > 0 ? ` | Social hosts skipped (401/403/429 bot block): ${skippedSocialBlock}` : '';
-    const transientNote =
-      skippedTransient > 0
-        ? ` | Transient skipped (5xx/timeout after ${MAX_PROBE_ATTEMPTS} tries — server unavailable, not a dead link): ${skippedTransient}`
-        : '';
-    const apiNote =
-      useLegiscanApi && legApiN > 0
-        ? ` | LegiScan checked via API (getPerson): ${legApiN}`
-        : !useLegiscanApi && table.some((t) => t.field === 'legiscan')
-          ? ' | LegiScan: set LEGISCAN_API_KEY to validate people_id via API (public HTML often 403).'
-          : '';
-    console.log(
-      `Legislators: ${rows.length} | Link checks: ${table.length} (${uniqueUrls.length} unique HTTP URLs) | Failed: ${failed}${skipNote}${quotaNote}${socialNote}${transientNote}${apiNote}\n`,
-    );
+    console.log(`${summaryLine}\n`);
     if (strictLegiscan && !useLegiscanApi) {
       console.log(
         'Mode: --strict-legiscan (LegiScan person URLs that return HTTP 403 count as failures). ' +
@@ -528,7 +419,7 @@ async function main() {
     console.log(
       'Legend: STAT = HTTP status (or 200 for LegiScan API OK). OK = yes if 2xx–3xx. ' +
         'LegiScan **skip** = public legiscan.com returned 403 to automated HTTP (Cloudflare); the store link may still work in a browser. ' +
-        '**skip** on a 5xx/status-0 = server was unavailable/throttled after retries (transient), not a dead link. ' +
+        '**skip** on a 5xx/429/status-0 = server was unavailable/throttled after retries (transient), not a dead link. ' +
         'With LEGISCAN_API_KEY, LegiScan rows use the API instead of public HTML. ' +
         'Use --http-legiscan-only to force HTTP probes only.\n',
     );
@@ -537,36 +428,32 @@ async function main() {
     console.log(head);
     console.log('-'.repeat(Math.min(120, head.length + 40)));
     for (const t of table) {
-      let okStr = 'yes';
-      if (!t.ok) {
-        okStr =
-          t.exemptLegiscan403 || t.exemptSocialBlock || t.exemptLegiscanQuota || t.exemptTransient
-            ? 'skip'
-            : 'no ';
-      }
-      const line = `${t.name.slice(0, wName).padEnd(wName)} ${t.field.padEnd(18)} ${String(t.status).padEnd(4)} ${okStr}   ${t.finalUrl}`;
-      console.log(line);
-      if (
-        !t.ok &&
-        !t.exemptLegiscan403 &&
-        !t.exemptSocialBlock &&
-        !t.exemptLegiscanQuota &&
-        !t.exemptTransient &&
-        t.error
-      )
-        console.log(`${''.padEnd(wName)} ${''.padEnd(18)}      note: ${t.error}`);
+      const okStr = t.verdict === 'ok' ? 'yes' : t.verdict === 'fail' ? 'no ' : 'skip';
+      console.log(
+        `${t.name.slice(0, wName).padEnd(wName)} ${t.field.padEnd(18)} ${String(t.status).padEnd(4)} ${okStr}   ${t.finalUrl}`,
+      );
+      if (t.verdict === 'fail' && t.error) console.log(`${''.padEnd(wName)} ${''.padEnd(18)}      note: ${t.error}`);
+    }
+    console.log(`\n${formatLinkReport(reportRows)}`);
+  }
+
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    for (const line of githubErrorAnnotations(reportRows)) console.log(line);
+  }
+  const stepSummaryPath = process.env.GITHUB_STEP_SUMMARY;
+  if (stepSummaryPath) {
+    try {
+      fs.appendFileSync(
+        stepSummaryPath,
+        stepSummaryMarkdown(reportRows, { legislators: rows.length, probes: table.length }) + '\n',
+      );
+    } catch (e) {
+      console.error('[step-summary] write failed:', e);
     }
   }
 
   const failures = table
-    .filter(
-      (row) =>
-        !row.ok &&
-        !row.exemptLegiscan403 &&
-        !row.exemptSocialBlock &&
-        !row.exemptLegiscanQuota &&
-        !row.exemptTransient,
-    )
+    .filter((row) => row.verdict === 'fail')
     .map((row) => ({
       name: row.name,
       field: row.field,
