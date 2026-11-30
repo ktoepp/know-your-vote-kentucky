@@ -18,14 +18,17 @@ permissions:
 #   SLACK_WEBHOOK_STATUS_REPORTS, SLACK_WEBHOOK_ERRORS, SLACK_WEBHOOK_SYNC, SLACK_WEBHOOK_URL, SLACK_SYNC_NOTIFY_CLI=true
 # Sync step posts digest on change/error; verify posts weekly summary.
 
+# A newer run supersedes an older one (both sync then verify the same data), so cancel
+# rather than queue: a manual dispatch during a slow scheduled run doesn't bill twice.
 concurrency:
   group: legislator-links-weekly
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   sync-and-verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Normal runs take ~2.5 min (npm ci ~1 min, verify ~1 min). 10 caps a hung host.
+    timeout-minutes: 10
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -41,11 +44,14 @@ jobs:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
     steps:
       - uses: actions/checkout@v4
+      # ~/.npm is cached by setup-node under the same key ci.yml uses, so it stays warm
+      # (a node_modules cache would be evicted between weekly runs: GitHub drops entries
+      # unused for 7 days). --no-audit/--no-fund skip two network round-trips.
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: 'npm'
-      - run: npm ci
+      - run: npm ci --no-audit --no-fund
 
       # Pull fresh Open States data so we verify against the latest URLs
       # (catches new members + incumbent link updates within a week).
@@ -53,8 +59,11 @@ jobs:
         run: npm run sync:ky:legislators
 
       # LegiScan per-run cap: DATA_BUDGET.legiscan.perRunCap['legislator-links'] (WS4-03a)
+      # Fails only on definitive dead links (404/410/…), listed in the log, as ::error
+      # annotations and in the step summary. 5xx/429/timeouts after retries are warnings.
       - name: Verify outbound links
         id: verify
+        timeout-minutes: 6
         run: |
           mkdir -p reports
           ARGS="--json --output reports/legislator-links.json"
