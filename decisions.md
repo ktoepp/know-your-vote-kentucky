@@ -2788,3 +2788,15 @@ Plan, cutover order and rollback: [docs/specs/org-domain-migration.md](./docs/sp
 - **Data fix: a sync-time replacement (owner's choice, 2026-11-30).** The sync rewrites `external_links` from Open States every run, so the dead URL is swapped in `buildLegislatorExternalLinks` via `DEAD_UPSTREAM_LINK_REPLACEMENTS` (`src/lib/legislator-link-normalize.ts`) for the governor site's current "Contact Us" target, `https://ppc.ky.gov/cservices/constituent-services`. The `note` ("webform") is kept. Remove the entry once Open States carries the new URL; the weekly verifier will still probe the replacement.
 
 **Revisit if:** a host starts answering 429 on most runs (warnings would then hide its coverage; give it a `HOST_LIMITS` entry instead), or a real dead link is reported by a visitor that the verifier recorded as a warning.
+
+---
+
+## 2026-12-02 — Router-state errors after the Next 16 upgrade: watch closed
+
+**Status: done. Nothing was changed in code or settings.** Follows § 2026-11-26 ("WS5-02 merged; router-state errors after the Next 16 upgrade"), which chose to leave the errors and watch them.
+
+- **Result.** The last `The router state header was sent but could not be parsed.` entry was 2026-11-27 17:16:41 UTC, the end of the final burst. Runtime errors and logs show none from 2026-11-27 18:00 UTC to 2026-12-02 18:01 UTC (about 4.9 days) on `dpl_7eyU649J` (#344), `dpl_EpYXCUwn` (#345) and `dpl_2radtQmq` (#346). The log search was checked against the 11-27 burst, so the empty result is not a retention gap. The rate went from about 5 entries an hour (11-25 to 11-26) to about 3.8 (11-26 to 11-27) to zero.
+- **Cause, as decided.** Browsers still running pre-Next 16 JavaScript sent the Next 15 `Next-Router-State-Tree` format, which the Next 16 server rejects. The senders aged out. Skew Protection was not needed, and the proxy was not changed to rewrite or drop the header.
+- **Other error groups in the window.** Only two, both older `ky_bills browse query failed` errors during background cache revalidation (one statement timeout on `/districts/senate-5`, one empty PostgREST message on `/`), one occurrence each. Both groups predate the upgrade (first seen 2026-11-03 and 2026-11-15).
+
+**Revisit if:** the error returns after a deploy that changes the Next major version or the router (old clients would hit it again; Skew Protection is the lever then), or a visitor reports a full-page reload or a blank page after clicking a link.
