@@ -154,7 +154,7 @@ export function CommitteeMaterialsSection({
                         }}
                       >
                         {m.title}
-                        <OpenInNew sx={{ fontSize: '0.85rem', color: 'text.secondary' }} aria-hidden />
+                        <OpenInNew sx={{ fontSize: '0.875rem', color: 'text.secondary' }} aria-hidden />
                       </MuiLink>
                     )}
                   </Box>

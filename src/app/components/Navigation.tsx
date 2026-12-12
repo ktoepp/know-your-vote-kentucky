@@ -217,7 +217,7 @@ function CommitteesNavItem({ item }: { item: NavLinkConfig }) {
       >
         <ExpandMoreIcon
           sx={{
-            fontSize: '1.15rem',
+            fontSize: '1.125rem',
             transition: 'transform 0.2s ease',
             transform: open ? 'rotate(180deg)' : 'none',
           }}
@@ -371,7 +371,7 @@ function NavSearch() {
           endAdornment: (
             <InputAdornment position="end">
               <IconButton type="submit" size="small" edge="end" aria-label="Search" title="Search bills, members, and committees">
-                <SearchIcon sx={{ fontSize: '1.15rem' }} />
+                <SearchIcon sx={{ fontSize: '1.125rem' }} />
               </IconButton>
             </InputAdornment>
           ),

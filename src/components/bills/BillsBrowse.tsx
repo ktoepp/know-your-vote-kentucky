@@ -397,17 +397,17 @@ export function BillsBrowse({
     const billsWord = !browseCapped && total === 1 ? 'bill' : 'bills';
     if (!hasActiveClientFilters) {
       if (browseCapped && total > loaded) {
-        return `${totalLabel} ${billsWord} · Showing ${loaded.toLocaleString()} with the most recent activity`;
+        return `${totalLabel} ${billsWord}. Showing ${loaded.toLocaleString()} with the most recent activity`;
       }
       return `${totalLabel} ${billsWord}`;
     }
     const verb = !browseCapped && total === 1 ? 'matches' : 'match';
     let s = `${totalLabel} ${billsWord} ${verb} your filters`;
     if (browseCapped) {
-      s += ' · Based on the most recently updated bills in this view. More may match';
+      s += '. Based on the most recently updated bills in this view. More may match';
     }
     if (loaded < total) {
-      s += ` · Showing ${loaded.toLocaleString()} of ${totalLabel}`;
+      s += `. Showing ${loaded.toLocaleString()} of ${totalLabel}`;
     }
     return s;
   }, [hasActiveClientFilters, browseTotal, bills.length, browseCapped]);

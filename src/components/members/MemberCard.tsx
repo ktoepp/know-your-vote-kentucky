@@ -310,7 +310,7 @@ export const MemberCard = React.memo(function MemberCard({
           {governor && (
             <LegislatorExternalLinkButton
               href={KENTUCKY_GOVERNOR_OFFICE_URL}
-              startIcon={<Public sx={{ fontSize: '0.95rem', opacity: 0.75 }} aria-hidden />}
+              startIcon={<Public sx={{ fontSize: '0.9375rem', opacity: 0.75 }} aria-hidden />}
               sx={{ color: 'success.main' }}
             >
               Governor office

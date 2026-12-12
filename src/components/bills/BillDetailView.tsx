@@ -236,7 +236,7 @@ function VoteTallyBar({ yea, nay, nv, absent }: { yea: number; nay: number; nv: 
       sx={{ display: 'flex', gap: '2px', height: 11, borderRadius: '5px', overflow: 'hidden' }}
     >
       {segments.map((s) => (
-        <MuiTooltip key={s.key} title={`${s.label} · ${s.count}`} arrow enterDelay={200}>
+        <MuiTooltip key={s.key} title={`${s.label}: ${s.count}`} arrow enterDelay={200}>
           <Box sx={{ flexGrow: s.count, flexBasis: 0, minWidth: '3px', bgcolor: s.color }} />
         </MuiTooltip>
       ))}
@@ -557,14 +557,13 @@ function BillTextVersionsList({ texts, heading }: { texts: LegiScanText[]; headi
             <Typography variant="body2" fontWeight={isCurrent ? 600 : 400} sx={{ flex: 1, minWidth: 0 }}>
               {label}
               {date && (
-                <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>
-                  {' · '}
+                <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400, ml: 1 }}>
                   {fmtDate(date, { month: 'short', day: 'numeric', year: 'numeric' })}
                 </Box>
               )}
             </Typography>
             {isCurrent && (
-              <MuiChip label="Most current" size="small" color="primary" variant="outlined" sx={{ fontWeight: 600 }} />
+              <MuiChip label="Most current" size="small" color="primary" variant="outlined" sx={CHIP.compact} />
             )}
             {href && (
               <MuiButton
@@ -574,7 +573,7 @@ function BillTextVersionsList({ texts, heading }: { texts: LegiScanText[]; headi
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Read the ${label} version`}
-                endIcon={<OpenInNew sx={{ fontSize: '0.85rem !important' }} />}
+                endIcon={<OpenInNew sx={{ fontSize: '0.875rem !important' }} />}
                 sx={{ fontWeight: 600, py: 0, px: 0, ml: 1, minWidth: 0 }}
               >
                 Read
@@ -700,8 +699,7 @@ function HistoryTimeline({
             <Box sx={{ pb: 0, minWidth: 0, flex: 1 }}>
               <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.125, lineHeight: 1.3 }}>
                 {fmtDate(item.date, { month: 'short', day: 'numeric', year: 'numeric' })}
-                {' · '}
-                <Box component="span" sx={{ fontWeight: 600 }}>
+                <Box component="span" sx={{ fontWeight: 600, ml: 1 }}>
                   {item.chamber === 'H' ? 'House' : item.chamber === 'S' ? 'Senate' : item.chamber}
                 </Box>
               </Typography>
@@ -890,9 +888,9 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                         variant="caption"
                         sx={{ display: 'block', lineHeight: 1.4, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'text.secondary' }}
                       >
-                        Last action{bill.last_action_date ? ` · ${fmtDate(bill.last_action_date)}` : ''}
+                        Last action{bill.last_action_date ? `: ${fmtDate(bill.last_action_date)}` : ''}
                       </Typography>
-                      <Typography component="div" variant="body1" fontWeight={500} sx={{ fontSize: '1.02rem', mt: 0.25 }}>
+                      <Typography component="div" variant="body1" fontWeight={500} sx={{ fontSize: '1rem', mt: 0.25 }}>
                         <BillHistoryActionText text={bill.last_action} component="div" />
                       </Typography>
                     </>
@@ -901,7 +899,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                     <Typography
                       variant="body2"
                       color="text.secondary"
-                      sx={{ mt: bill.last_action ? 0.5 : 0, fontSize: '0.95rem', lineHeight: 1.4 }}
+                      sx={{ mt: bill.last_action ? 0.5 : 0, fontSize: '0.9375rem', lineHeight: 1.4 }}
                     >
                       Introduced {fmtDate(bill.introduced_date)}
                     </Typography>
@@ -918,7 +916,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                   <ChamberChip
                     chamber={bill.chamber}
                     size="medium"
-                    sx={{ fontSize: '0.9rem', '& .MuiChip-label': { px: 1.25 } }}
+                    sx={{ fontSize: '0.875rem', '& .MuiChip-label': { px: 1.25 } }}
                   />
                 );
                 return chamberTip ? (
@@ -945,7 +943,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                     tone="default"
                     size="medium"
                     variant="outlined"
-                    sx={{ fontSize: '0.9rem', '& .MuiChip-label': { px: 1.25 } }}
+                    sx={{ fontSize: '0.875rem', '& .MuiChip-label': { px: 1.25 } }}
                   />
                 );
                 return sessionTip ? (
@@ -1007,7 +1005,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                     <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
                       {bill.official_short_titles!.length > 1 ? 'Short titles: ' : 'Short title: '}
                     </Box>
-                    {bill.official_short_titles!.join(' · ')}
+                    {bill.official_short_titles!.join('; ')}
                   </Typography>
                 )}
                 {(bill.editorial_popular_names?.length ?? 0) > 0 && (
@@ -1015,7 +1013,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                     <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
                       Also called:{' '}
                     </Box>
-                    {bill.editorial_popular_names!.join(' · ')}
+                    {bill.editorial_popular_names!.join('; ')}
                   </Typography>
                 )}
               </Box>
@@ -1026,7 +1024,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                 <ExpandableText
                   text={bill.description}
                   moreLabel="Show full description"
-                  typographyProps={{ variant: 'body1', color: 'text.secondary', sx: { lineHeight: 1.75, fontSize: '1.05rem' } }}
+                  typographyProps={{ variant: 'body1', color: 'text.secondary', sx: { lineHeight: 1.75, fontSize: '1rem' } }}
                 />
               </Box>
             )}
@@ -1053,7 +1051,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
 
             {effectiveDateNotice && (
               <Box sx={{ mt: 1.5, p: 1.5, borderRadius: 2, bgcolor: alpha(theme.palette.success.main, 0.08) }}>
-                <Typography variant="body1" fontWeight={600} sx={{ fontSize: '1.02rem' }}>
+                <Typography variant="body1" fontWeight={600} sx={{ fontSize: '1rem' }}>
                   {effectiveDateNotice.headline}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
@@ -1083,7 +1081,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                     href={officialTextForAi}
                     target="_blank"
                     rel="noopener noreferrer"
-                    endIcon={<OpenInNew sx={{ fontSize: '0.9rem !important' }} />}
+                    endIcon={<OpenInNew sx={{ fontSize: '0.875rem !important' }} />}
                     sx={{ fontWeight: 600, '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' } }}
                   >
                     Read the full text
@@ -1096,7 +1094,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                     href={kyLegBillHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    endIcon={<OpenInNew sx={{ fontSize: '0.85rem !important' }} />}
+                    endIcon={<OpenInNew sx={{ fontSize: '0.875rem !important' }} />}
                     sx={{ color: 'text.secondary', fontWeight: 500 }}
                   >
                     Kentucky Legislature
@@ -1109,7 +1107,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                     href={legiscanBillDocHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    endIcon={<OpenInNew sx={{ fontSize: '0.85rem !important' }} />}
+                    endIcon={<OpenInNew sx={{ fontSize: '0.875rem !important' }} />}
                     sx={{ color: 'text.secondary', fontWeight: 500 }}
                   >
                     LegiScan

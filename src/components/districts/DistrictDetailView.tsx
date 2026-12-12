@@ -19,6 +19,7 @@ import {
 import { formatKyBillNumberDisplay, formatKyIsoDateShort, formatPartyLabel } from '@/lib/bill-display';
 import { kyBillPath } from '@/lib/ky-bill-slug';
 import { normalizeKyGaDisplayName } from '@/lib/ky-committee-display';
+import { InlineGap } from '@/components/ui/InlineGap';
 
 export interface DistrictDetailViewProps {
   districtRef: KyDistrictRef;
@@ -141,7 +142,7 @@ export function DistrictDetailView({
                   <Typography variant="caption" color="text.secondary">
                     {[bill.status, formatKyIsoDateShort(bill.last_action_date)]
                       .filter(Boolean)
-                      .join(' · ')}
+                      .join(', ')}
                   </Typography>
                 )}
               </Box>
@@ -158,7 +159,7 @@ export function DistrictDetailView({
           <Typography variant="body2">
             {committeeAssignments.map((c, i) => (
               <Typography key={c.slug} variant="body2" component="span">
-                {i > 0 && ' · '}
+                {i > 0 && ', '}
                 <MuiLink
                   component={NextLink}
                   href={`/committees/${encodeURIComponent(c.slug)}`}
@@ -182,11 +183,11 @@ export function DistrictDetailView({
           <MuiLink component={NextLink} href="/members/map" underline="hover">
             Find my legislators →
           </MuiLink>
-          {' · '}
+          <InlineGap />
           <MuiLink component={NextLink} href="/districts" underline="hover">
             All districts →
           </MuiLink>
-          {' · '}
+          <InlineGap />
           <MuiLink component={NextLink} href="/members" underline="hover">
             Members →
           </MuiLink>

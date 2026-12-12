@@ -75,7 +75,7 @@ export const LEGISLATOR_FIELD_LABEL_SX = {
   textTransform: 'uppercase',
   letterSpacing: '0.05em',
   fontWeight: 600,
-  fontSize: '0.7rem',
+  fontSize: '0.75rem',
   mb: 0.5,
 } as const;
 
@@ -148,14 +148,18 @@ export const CHIP = {
     height: 36,
     '& .MuiChip-label': { px: 1.75 },
   },
-  /** Compact badge (sponsor role, governor, inline status) — 0.7rem / 700, 22px tall */
+  /** Compact badge (sponsor role, governor, inline status, Beta) — 0.75rem / 700, 24px tall */
   compact: {
-    fontSize: '0.7rem',
-    height: 22,
+    fontSize: '0.75rem',
+    height: 24,
     fontWeight: 700,
-    '& .MuiChip-label': { px: 0.9 },
-    // 22px badge: keep the leading icon tight (theme default inset is for 36px chips).
-    '& .MuiChip-icon': { ml: 0.5, mr: -0.25 },
+    // The theme sizes every size="small" chip at 36px with a two-class selector, which
+    // silently beat this token. Repeat the size at the same specificity so badges
+    // really render at 24px.
+    '&.MuiChip-sizeSmall': { height: 24, fontSize: '0.75rem' },
+    '& .MuiChip-label': { px: 1 },
+    // 24px badge: keep the leading icon tight (theme default inset is for 36px chips).
+    '& .MuiChip-icon': { ml: 0.5, mr: -0.25, fontSize: '0.875rem' },
   },
   /** Additional slot for chips that carry a leading avatar */
   avatar: {

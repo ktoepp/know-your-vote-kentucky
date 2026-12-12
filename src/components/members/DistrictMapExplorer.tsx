@@ -859,7 +859,7 @@ export default function DistrictMapExplorer() {
               borderColor: 'divider',
             }}
           >
-            Basemap © Mapbox © OpenStreetMap and other contributors · District boundaries U.S. Census (2022) · Outside
+            Basemap © Mapbox © OpenStreetMap and other contributors. District boundaries U.S. Census (2022). Outside
             Kentucky is covered using a state outline mask (Census).
           </Typography>
         </Paper>
