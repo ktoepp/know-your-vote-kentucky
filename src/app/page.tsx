@@ -40,13 +40,12 @@ export default async function HomePage() {
           `HomeAuthHero` client island as pre-rendered nodes; the island only
           picks which one to show once `useUser()` resolves. */}
       <HomePageContent
-        currentSessionBillCount={currentSessionBillCount}
         trendingBills={trending.bills}
         latestActionBills={latestActionBills}
         legislators={legislators}
         authHero={
           <HomeAuthHero
-            marketingHero={<LandingHero />}
+            marketingHero={<LandingHero currentSessionBillCount={currentSessionBillCount} />}
             returningHero={
               <>
                 <LandingHeroReturning />
