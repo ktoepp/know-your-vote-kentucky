@@ -11,7 +11,8 @@ export const LANDING_TOPICS = [
 ] as const;
 
 /**
- * Curated keyword searches shown under the topic chips on /bills. These issues are
+ * Curated keyword searches ("Try searching") under the topic chips on /bills,
+ * drawn from resident requests rather than search volume. These issues are
  * not classifier topics (KY_TOPICS), so they open /search instead of filtering in
  * place. Keep the list issue-neutral and balanced; edit freely. Labels are display
  * text, `q` is the search string.
