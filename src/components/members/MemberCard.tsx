@@ -61,6 +61,11 @@ export interface MemberCardProps {
    * consolidated "Profiles & links" list). Takes precedence over the default link buttons.
    */
   footerContent?: React.ReactNode;
+  /**
+   * Right-hand column inside the same card (profile page district map). Stacks
+   * below the details on small screens. Keeps one card surface instead of two.
+   */
+  aside?: React.ReactNode;
 }
 
 /**
@@ -78,6 +83,7 @@ export const MemberCard = React.memo(function MemberCard({
   showDistrictMinimap = true,
   showFooterLinks = true,
   footerContent,
+  aside,
 }: MemberCardProps) {
   const theme = useTheme();
   const { tooltipsEnabled } = useTooltips();
@@ -146,7 +152,7 @@ export const MemberCard = React.memo(function MemberCard({
     <>
       {/* Tight rhythm: the email row is already 44px tall (copy button touch target),
           so extra Stack/Divider spacing read as empty bands between sections. */}
-      <Divider sx={{ mt: -0.5, mb: 0.75 }} />
+      <Divider sx={{ mt: -0.5, mb: 1 }} />
       <Stack spacing={0.75}>
           {leg.email && (
             <Box
@@ -330,7 +336,7 @@ export const MemberCard = React.memo(function MemberCard({
         sx={{
           borderTop: 1,
           borderColor: 'divider',
-          pt: 2,
+          pt: 1.5,
           mt: -0.5,
           pointerEvents: pointerPassthrough ? 'auto' : undefined,
         }}
@@ -390,9 +396,32 @@ export const MemberCard = React.memo(function MemberCard({
           }),
           ...(pointerPassthrough && { pointerEvents: 'none' as const }),
         }}
-        header={header}
-        body={body}
-        footer={footer}
+        header={
+          aside != null ? (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.6fr) minmax(0, 1fr)' },
+                columnGap: 4,
+                rowGap: 2,
+                alignItems: 'center',
+              }}
+            >
+              {/* 8px between blocks so the email row sits centred between its two
+                  dividers (divider mb 8px above, 8px to the footer rule below). */}
+              <Stack spacing={1} sx={{ minWidth: 0 }}>
+                {header}
+                <Box>{body}</Box>
+                {footer}
+              </Stack>
+              <Box sx={{ minWidth: 0, pointerEvents: pointerPassthrough ? 'auto' : undefined }}>{aside}</Box>
+            </Box>
+          ) : (
+            header
+          )
+        }
+        body={aside != null ? undefined : body}
+        footer={aside != null ? undefined : footer}
       />
     </Box>
   );
