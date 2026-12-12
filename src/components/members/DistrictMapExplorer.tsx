@@ -914,13 +914,13 @@ export default function DistrictMapExplorer() {
                 {selectedHouseName && (
                   <Typography variant="body2">
                     <Box component="span" sx={{ fontWeight: 700 }}>House</Box>
-                    {' · District '}{selectedHouseName}
+                    {' District '}{selectedHouseName}
                   </Typography>
                 )}
                 {selectedSenateName && (
                   <Typography variant="body2">
                     <Box component="span" sx={{ fontWeight: 700 }}>Senate</Box>
-                    {' · District '}{selectedSenateName}
+                    {' District '}{selectedSenateName}
                   </Typography>
                 )}
               </Stack>
