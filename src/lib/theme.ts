@@ -241,6 +241,9 @@ export const lightTheme = createTheme({
         },
         label: { color: 'inherit' },
         labelSmall: { paddingLeft: 14, paddingRight: 14 },
+        // Leading icons (status gavel/check, search magnifier): MUI's 4-5px inset was
+        // sized for its 24-32px chips and crowded the rounded edge at our 36px height.
+        icon: { marginLeft: 10, marginRight: -4 },
         /**
          * Default outlined chip: slate border, primary text. Non-default color
          * (success/error/warning/info) yields to MUI's built-in outlinedSuccess

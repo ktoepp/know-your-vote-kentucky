@@ -150,6 +150,8 @@ export const CHIP = {
     height: 22,
     fontWeight: 700,
     '& .MuiChip-label': { px: 0.9 },
+    // 22px badge: keep the leading icon tight (theme default inset is for 36px chips).
+    '& .MuiChip-icon': { ml: 0.5, mr: -0.25 },
   },
   /** Additional slot for chips that carry a leading avatar */
   avatar: {
