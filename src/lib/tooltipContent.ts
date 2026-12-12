@@ -72,37 +72,37 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   hjr: {
     category: 'bill_types',
     title: "House Joint Resolution (HJR)",
-    content: "A resolution that both the House and Senate must approve. Commonly used for interim study requests or official directives. Like a bill, it goes to the Governor, unless it only concerns adjournment (Ky. Const. § 89)."
+    content: "A resolution that carries the force of law but does not become part of the Kentucky Revised Statutes. Both chambers must pass it, and it goes to the Governor like a bill (Ky. Const. § 89)."
   },
 
   sjr: {
     category: 'bill_types',
     title: "Senate Joint Resolution (SJR)",
-    content: "A resolution that both the Senate and House must approve. Commonly used for interim study requests or official directives. Like a bill, it goes to the Governor, unless it only concerns adjournment (Ky. Const. § 89)."
+    content: "A resolution that carries the force of law but does not become part of the Kentucky Revised Statutes. Both chambers must pass it, and it goes to the Governor like a bill (Ky. Const. § 89)."
   },
 
   hcr: {
     category: 'bill_types',
     title: "House Concurrent Resolution (HCR)",
-    content: "A statement that expresses the position of both chambers, but doesn't become law. Often used for official acknowledgments or to direct state agencies."
+    content: "A statement of opinion or a request by both chambers. It does not have the force of law."
   },
 
   scr: {
     category: 'bill_types',
     title: "Senate Concurrent Resolution (SCR)",
-    content: "A statement that expresses the position of both chambers, but doesn't become law. Often used for official acknowledgments or to direct state agencies."
+    content: "A statement of opinion or a request by both chambers. It does not have the force of law."
   },
 
   hr: {
     category: 'bill_types',
     title: "House Resolution (HR)",
-    content: "A resolution that only affects the Kentucky House itself, such as internal rules or ceremonial recognitions. The Senate doesn't have to approve it."
+    content: "A statement or request by the House alone, such as a ceremonial recognition. The Senate does not vote on it."
   },
 
   sr: {
     category: 'bill_types',
     title: "Senate Resolution (SR)",
-    content: "A resolution that only affects the Senate itself. The House doesn't have to approve it."
+    content: "A statement or request by the Senate alone, such as a ceremonial recognition. The House does not vote on it."
   },
 
   // ── Bill Status / Actions ───────────────────────────────────────────────────
@@ -116,7 +116,7 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   prefiled: {
     category: 'bill_status_and_stages',
     title: "Prefiled",
-    content: "The bill was filed with the Legislative Research Commission (LRC) before the session began. It is formally introduced once the session starts."
+    content: "The bill was filed before the session began, so the public can read it early. It is formally introduced once the session starts."
   },
 
   referred: {
@@ -176,7 +176,7 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   floor_amendment: {
     category: 'bill_status_and_stages',
     title: "Floor Amendment",
-    content: "A change proposed to the bill while it is being debated by the full chamber rather than in committee. Any member of that chamber can offer a floor amendment."
+    content: "A change to the bill filed with the clerk and considered on third reading, when the full chamber takes up the bill."
   },
 
   passed: {
@@ -200,7 +200,7 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   enrolled: {
     category: 'bill_status_and_stages',
     title: "Enrolled",
-    content: "Both the House and Senate have passed the bill. It has been reviewed for accuracy, signed by the leadership of each chamber, and sent to the Governor for action."
+    content: "Both chambers passed the bill. The final text was checked against the bill as passed, signed by the presiding officer of each chamber, and sent to the Governor (Ky. Const. § 56)."
   },
 
   enacted: {
@@ -212,13 +212,13 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   signed_by_governor: {
     category: 'bill_status_and_stages',
     title: "Signed by Governor",
-    content: "The Governor signed the bill. It is filed with the Secretary of State and assigned a chapter number in the Acts of the Kentucky General Assembly."
+    content: "The Governor signed the bill, so it becomes law. It is published in the Acts of the Kentucky General Assembly."
   },
 
   chaptered: {
     category: 'bill_status_and_stages',
     title: "Chaptered",
-    content: "The bill has a chapter number in the Acts of the Kentucky General Assembly (session law) and is filed with the Secretary of State. The LRC then adds the changes to the Kentucky Revised Statutes (KRS)."
+    content: "The bill has a chapter number in the Acts of the Kentucky General Assembly (session law). The LRC then adds the changes to the Kentucky Revised Statutes (KRS)."
   },
 
   vetoed: {
@@ -236,7 +236,7 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   tabled: {
     category: 'bill_status_and_stages',
     title: "Tabled",
-    content: "The bill was set aside without a vote on its merits. A tabled bill rarely moves again that session."
+    content: "The chamber voted to lay the bill on the table, which treats it as defeated. Bringing it back takes a majority of the members elected: 51 in the House, 20 in the Senate."
   },
 
   /** Minor / routine docket line — LegiScan flags these with importance 0. */
@@ -294,7 +294,7 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   subcommittee: {
     category: 'legislative_bodies_and_people',
     title: "Subcommittee",
-    content: "A smaller working group inside a committee that focuses on a narrower topic. Subcommittees often do the first detailed review of a bill before the full committee votes."
+    content: "A smaller group within a committee that focuses on a narrower topic."
   },
 
   lrc: {
@@ -318,31 +318,31 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   speaker: {
     category: 'legislative_bodies_and_people',
     title: "Speaker of the House",
-    content: "The leader of the Kentucky House of Representatives, chosen by House members from among themselves. The Speaker decides which bills get floor time, assigns members to committees, and keeps order during debate."
+    content: "The presiding officer of the Kentucky House, chosen by House members (Ky. Const. § 34). The Speaker Pro Tempore presides when the Speaker is absent."
   },
 
   senate_president: {
     category: 'legislative_bodies_and_people',
     title: "President of the Senate",
-    content: "The leader of the Kentucky Senate, chosen by Senate members from among themselves. The President sets the Senate's agenda and assigns members to committees."
+    content: "The presiding officer of the Kentucky Senate, chosen by Senate members (Ky. Const. § 34). The President Pro Tempore presides when the President is absent."
   },
 
   majority_leader: {
     category: 'legislative_bodies_and_people',
     title: "Majority Leader",
-    content: "The floor leader for the party that holds the most seats in the chamber. Coordinates party members during debate and works to advance the majority's legislative priorities on the floor."
+    content: "The majority party's floor leader, who acts for the party during floor proceedings."
   },
 
   minority_leader: {
     category: 'legislative_bodies_and_people',
     title: "Minority Leader",
-    content: "The leader of the party that doesn't hold the most seats in the chamber. Coordinates the minority party's response to legislation and represents its members."
+    content: "The minority party's floor leader, who acts for the party during floor proceedings."
   },
 
   whip: {
     category: 'legislative_bodies_and_people',
     title: "Party Whip",
-    content: "A party leader who keeps track of how members plan to vote and works to line up support for the party's position on key votes."
+    content: "A party leader who assists the floor leader, including tracking how members plan to vote."
   },
 
   // ── Voting ──────────────────────────────────────────────────────────────────
@@ -382,13 +382,13 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   unanimous_consent: {
     category: 'procedures_and_voting',
     title: "Unanimous Consent",
-    content: "When every member agrees to something without holding a formal vote, for example skipping a procedural reading or waiving a rule. Any single member can object and block it."
+    content: "Approval of a question by voice with no member objecting. A single objection prevents it."
   },
 
   discharge_petition: {
     category: 'procedures_and_voting',
     title: "Discharge Petition",
-    content: "A motion to pull a bill out of committee without the committee's approval. In Kentucky, it has to be filed a day ahead of time, and it's rarely used."
+    content: "A way to take a bill out of a committee that has not reported it. In Kentucky, notice must be filed one day in advance."
   },
 
   calendar: {
@@ -418,13 +418,13 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   conference_report: {
     category: 'procedures_and_voting',
     title: "Conference Report",
-    content: "The compromise version of a bill produced by a conference committee. Both chambers have to vote yes or no on it as written. No more amendments are allowed."
+    content: "The compromise version of a bill produced by a conference committee. Both chambers vote on it."
   },
 
   motion_to_reconsider: {
     category: 'procedures_and_voting',
     title: "Motion to Reconsider",
-    content: "A request to hold another vote on something that was just decided. Under chamber rules, typically only a member who voted on the prevailing side may make this motion."
+    content: "A motion to vote again on something just decided. Only a member who voted on the winning side may make it."
   },
 
   concurrence: {
@@ -442,7 +442,7 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   interim_period: {
     category: 'procedures_and_voting',
     title: "Interim Period",
-    content: "The months between regular sessions when the General Assembly isn't formally in session. Interim joint committees, made up of House and Senate members, meet monthly in Frankfort to study issues and take testimony, and legislators may pre-file bills for the next session. Much of the groundwork for upcoming legislation is laid here."
+    content: "The months between regular sessions. Interim joint committees, made up of the matching House and Senate standing committees, meet to study issues and take testimony. Legislators can prefile bills for the next session."
   },
 
   // ── Special Provisions ──────────────────────────────────────────────────────
@@ -456,7 +456,7 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   fiscal_note: {
     category: 'procedures_and_voting',
     title: "Fiscal Note",
-    content: "An official estimate of how much a bill would cost (or save) state or local government if it becomes law, prepared under KRS 6.955–6.960. A bill's sponsor, a committee or its chair, or the chamber can request one. When prepared, it is attached to the measure before the chamber takes final action."
+    content: "An attachment estimating a bill's effect on state finances. Separate statements cover local governments, public retirement systems, corrections, and health benefit mandates. A bill affecting local government cannot get a floor vote without one unless the chamber waives it (KRS 6.955)."
   },
 
   // ── Timeline Stage Labels ───────────────────────────────────────────────────
