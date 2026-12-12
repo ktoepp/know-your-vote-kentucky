@@ -121,7 +121,7 @@ The amendments from the 2026-10-06 consistency pass are applied in place; no sep
 | WS6-08 | Add an axe check script and fix the audit's accessibility violations | WS6 | P1 | W2 | Sonnet | M | none | Backlog | todo |
 | WS6-04b | Remove the remaining duplicate home sections and the lifetime-views ranking | WS6 | P1 | W2 | Sonnet | S | WS6-04a | Backlog | todo |
 | WS6-09a | Split the bill page into server components with client islands | WS6 | P1 | W2 | Opus | M | WS3-01, WS3-03a, WS3-04, WS2-06a, WS6-03, WS6-08 | Backlog | todo |
-| WS6-18 | Show how each member voted on a roll call | WS6 | P1 | W2 | Opus | M | WS6-09a, WS3-05a; soft: WS7-10 | Backlog | todo |
+| WS6-18 | Show how each member voted on a roll call | WS6 | P1 | W2 | Opus | M | WS6-09a, WS3-05a; soft: WS7-10 | Backlog | done (#350) |
 | WS6-09b | Lead the bill page with the plain-language summary and a version stamp | WS6 | P1 | W2 | Opus | M | WS6-09a, WS6-07 | Backlog | todo |
 | WS6-10 | Make the home page and /bills follow the legislative calendar | WS6 | P1 | W2 | Sonnet | M | WS6-04b, WS6-06 | Backlog | todo |
 | WS6-11a | Compute whole-session vote context for member profiles on the server | WS6 | P1 | W2 | Opus | M | WS3-02, WS3-04, WS6-05, WS6-07 | Backlog | todo |
