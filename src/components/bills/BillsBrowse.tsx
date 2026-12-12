@@ -429,10 +429,14 @@ export function BillsBrowse({
            * These two aren't in KY_TOPICS (the classifier taxonomy the Topic
            * dropdown/chips above filter against), so they route to a keyword
            * search instead of `?topic=` — a `?topic=` value with no matching
-           * bill.topics entry would silently return zero results.
+           * bill.topics entry would silently return zero results. The search icon
+           * and label tell the reader these open search rather than filtering here.
            */}
           <Chip
             label="Women's health"
+            icon={<Search fontSize="small" aria-hidden />}
+            aria-label={`Search bills for "women's health"`}
+            title={`Search bills for "women's health"`}
             size="small"
             clickable
             variant="outlined"
@@ -443,6 +447,9 @@ export function BillsBrowse({
           />
           <Chip
             label="Data centers"
+            icon={<Search fontSize="small" aria-hidden />}
+            aria-label={`Search bills for "data centers"`}
+            title={`Search bills for "data centers"`}
             size="small"
             clickable
             variant="outlined"
