@@ -168,13 +168,13 @@ export default async function DistrictsIndexPage() {
       </Typography>
       <DistrictList
         title="House districts"
-        caption={`${KY_HOUSE_DISTRICT_COUNT} seats · two-year terms`}
+        caption={`${KY_HOUSE_DISTRICT_COUNT} seats, two-year terms`}
         refs={houseRefs}
         memberFor={memberFor}
       />
       <DistrictList
         title="Senate districts"
-        caption={`${KY_SENATE_DISTRICT_COUNT} seats · four-year terms`}
+        caption={`${KY_SENATE_DISTRICT_COUNT} seats, four-year terms`}
         refs={senateRefs}
         memberFor={memberFor}
       />

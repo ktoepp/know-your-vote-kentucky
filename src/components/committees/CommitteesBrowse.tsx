@@ -73,7 +73,7 @@ export function CommitteesBrowse({ initialCommittees }: CommitteesBrowseProps) {
       <Container maxWidth="lg" sx={{ pt: { xs: 2.5, md: 3 }, pb: { xs: 5, md: 7 } }}>
         <Box sx={{ textAlign: 'center', mb: { xs: 2.75, md: 3.5 } }}>
           <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.5 }}>
-            {sessionBanner.sessionName} · {sessionBanner.dateRange}
+            {sessionBanner.sessionName}, {sessionBanner.dateRange}
           </Typography>
           <Typography
             variant="caption"

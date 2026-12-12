@@ -33,7 +33,7 @@ import type { KYCommitteeAgendaItem, KYCommitteeMeetingBrowse } from '@/types/ke
  */
 function outcomeSuffix(passed: boolean | null): string {
   const label = rollCallOutcomeLabel(passed, ROLL_CALL_OUTCOME_POLICY);
-  return label ? ` · ${label}` : '';
+  return label ? `, ${label}` : '';
 }
 
 /** A floor/chamber vote joined to its bill number for calendar display. */
@@ -336,7 +336,7 @@ export function MeetingsCalendar({
             {dayVotes.length > 0 && (
               <HowToVote
                 aria-hidden
-                sx={{ fontSize: '0.8rem', color: 'var(--warning)', ml: shown.length ? 0.15 : 0 }}
+                sx={{ fontSize: '0.8125rem', color: 'var(--warning)', ml: shown.length ? 0.15 : 0 }}
               />
             )}
           </Box>
@@ -375,7 +375,7 @@ export function MeetingsCalendar({
             ref={detailHeadingRef}
             tabIndex={-1}
             component="h3"
-            sx={{ fontWeight: 700, fontSize: '1.05rem', mb: 1.5, outline: 'none' }}
+            sx={{ fontWeight: 700, fontSize: '1.125rem', mb: 1.5, outline: 'none' }}
           >
             {formatCivicDate(selectedIso, { weekday: 'long' }) ?? selectedIso}
           </Typography>
@@ -406,7 +406,7 @@ export function MeetingsCalendar({
                       textTransform: 'uppercase',
                       letterSpacing: '0.05em',
                       fontWeight: 700,
-                      fontSize: '0.7rem',
+                      fontSize: '0.75rem',
                       color: 'text.secondary',
                       mb: 0.75,
                     }}
@@ -440,7 +440,7 @@ export function MeetingsCalendar({
                               clickable
                               component={Link}
                               href={`/bills/${encodeURIComponent(item.ky_bill_id)}`}
-                              icon={<Gavel sx={{ fontSize: '0.85rem' }} />}
+                              icon={<Gavel sx={{ fontSize: '0.875rem' }} />}
                               sx={{ fontWeight: 600 }}
                             />
                           );
@@ -461,7 +461,7 @@ export function MeetingsCalendar({
                       textTransform: 'uppercase',
                       letterSpacing: '0.05em',
                       fontWeight: 700,
-                      fontSize: '0.7rem',
+                      fontSize: '0.75rem',
                       color: 'text.secondary',
                       mb: 0.75,
                     }}
@@ -479,8 +479,8 @@ export function MeetingsCalendar({
                             </MuiLink>
                           ) : (
                             <strong>{v.billNumber ?? 'Bill'}</strong>
-                          )}{' '}
-                          {v.chamber ? `· ${v.chamber === 'house' ? 'House' : 'Senate'} floor` : '· Floor'}
+                          )}
+                          {v.chamber ? `, ${v.chamber === 'house' ? 'House' : 'Senate'} floor` : ', Floor'}
                           {outcomeSuffix(v.passed)}
                         </Typography>
                       </Box>
@@ -534,7 +534,7 @@ function CalendarLegend() {
       <LegendDot color="var(--primary)" label="Joint" />
       <LegendDot color="var(--text-muted)" label="Cancelled" hollow />
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-        <HowToVote aria-hidden sx={{ fontSize: '0.9rem', color: 'var(--warning)' }} />
+        <HowToVote aria-hidden sx={{ fontSize: '0.875rem', color: 'var(--warning)' }} />
         <Typography variant="caption" color="text.secondary">
           Floor vote
         </Typography>

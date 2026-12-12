@@ -3,6 +3,7 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { Box, IconButton, Typography } from '@mui/material';
 import { ContentCopy } from '@mui/icons-material';
+import { LEGISLATOR_EXTERNAL_LINK } from '@/lib/ui-tokens';
 
 const COPIED_MS = 2000;
 
@@ -42,12 +43,18 @@ export function CopyableEmail({ email, variant = 'caption', display = 'block' }:
       sx={{
         display: display === 'block' ? 'flex' : 'inline-flex',
         alignItems: 'center',
-        gap: 0.5,
+        columnGap: 0,
         flexWrap: 'wrap',
         width: display === 'block' ? '100%' : undefined,
       }}
     >
-      <Typography variant={variant} color="text.secondary" component="span" sx={{ wordBreak: 'break-all' }}>
+      <Typography
+        variant={variant}
+        color="text.secondary"
+        component="span"
+        // Caption emails match the 0.8125rem external links that sit under them on cards.
+        sx={{ wordBreak: 'break-all', ...(variant === 'caption' ? { fontSize: '0.8125rem' } : {}) }}
+      >
         {email}
       </Typography>
       {/* Native title, not MuiTooltip: this renders once per card on roster-scale lists,
@@ -59,9 +66,18 @@ export function CopyableEmail({ email, variant = 'caption', display = 'block' }:
         onClick={copy}
         // Inherits the theme-level 44×44 touch-target floor (theme.ts MuiIconButton).
         // Icon stays visually small via fontSize; the click region is full-size.
-        sx={{ color: copied ? 'success.main' : 'text.secondary' }}
+        // -8px pulls the 16px glyph to a 6px gap from the text (the 44px hit area
+        // otherwise adds 14px of padding), matching the external-link icons. The
+        // vertical -6px keeps the row at 32px like the link buttons; the hit area stays 44px.
+        sx={{ ml: '-8px', my: '-6px', color: copied ? 'success.main' : 'text.secondary' }}
       >
-        <ContentCopy sx={{ fontSize: variant === 'body2' ? 18 : 16 }} />
+        <ContentCopy
+          sx={{
+            ...LEGISLATOR_EXTERNAL_LINK.iconSx,
+            ...(variant === 'body2' ? { fontSize: 18 } : {}),
+            ...(copied ? { color: 'success.main', opacity: 1 } : {}),
+          }}
+        />
       </IconButton>
       {copied && (
         <Typography variant="caption" color="success.main" component="span" sx={{ fontWeight: 600 }}>

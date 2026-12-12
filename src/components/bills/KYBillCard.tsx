@@ -102,7 +102,7 @@ export function KYBillCard({ bill, legislators, followedBillIds }: KYBillCardPro
         color="text.secondary"
         sx={{
           mb: 1.5,
-          fontSize: '0.95rem',
+          fontSize: '0.9375rem',
           display: '-webkit-box',
           WebkitLineClamp: 3,
           WebkitBoxOrient: 'vertical',
@@ -128,7 +128,7 @@ export function KYBillCard({ bill, legislators, followedBillIds }: KYBillCardPro
           <Box component="span" sx={{ fontWeight: 600 }}>
             {bill.official_short_titles!.length > 1 ? 'Short titles: ' : 'Short title: '}
           </Box>
-          {bill.official_short_titles!.join(' · ')}
+          {bill.official_short_titles!.join('; ')}
         </Typography>
       )}
     </>
@@ -190,7 +190,7 @@ export function KYBillCard({ bill, legislators, followedBillIds }: KYBillCardPro
               component="span"
               sx={{ ...LEGISLATOR_FIELD_LABEL_SX, mb: bill.last_action ? 0.5 : 0 }}
             >
-              Latest action{actionDateCard ? ` · ${actionDateCard}` : ''}
+              Latest action{actionDateCard ? `: ${actionDateCard}` : ''}
             </Typography>
             {bill.last_action && (
               <Typography

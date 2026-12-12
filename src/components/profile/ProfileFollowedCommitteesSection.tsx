@@ -169,7 +169,7 @@ export function ProfileFollowedCommitteesSection() {
                         {displayName}
                       </Typography>
                       {chamberLabel && (
-                        <Chip label={chamberLabel} size="small" variant="outlined" sx={{ height: 20, fontSize: '0.72rem' }} />
+                        <Chip label={chamberLabel} size="small" variant="outlined" sx={{ height: 20, fontSize: '0.75rem' }} />
                       )}
                     </Box>
                   }

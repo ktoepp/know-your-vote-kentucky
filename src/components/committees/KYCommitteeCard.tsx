@@ -45,7 +45,7 @@ export function KYCommitteeCard({ committee, following = false, onToggleFollow }
       }}
     >
       {following ? (
-        <BookmarkFilled sx={{ fontSize: '1.35rem' }} />
+        <BookmarkFilled sx={{ fontSize: '1.375rem' }} />
       ) : (
         <Bookmark size={22} strokeWidth={1.7} />
       )}
@@ -81,7 +81,7 @@ export function KYCommitteeCard({ committee, following = false, onToggleFollow }
             variant="h5"
             component="p"
             fontWeight={600}
-            sx={{ fontSize: '1.08rem', lineHeight: 1.32, color: 'text.primary', mb: 1.25 }}
+            sx={{ fontSize: '1.125rem', lineHeight: 1.32, color: 'text.primary', mb: 1.25 }}
           >
             {displayName}
           </Typography>
@@ -99,7 +99,7 @@ export function KYCommitteeCard({ committee, following = false, onToggleFollow }
                     party={leader.portrait.party}
                     showPartyBadge={leader.portrait.showPartyBadge}
                     imgProps={leader.portrait.imgProps}
-                    sx={{ width: 36, height: 36, fontSize: '0.72rem', fontWeight: 700 }}
+                    sx={{ width: 36, height: 36, fontSize: '0.75rem', fontWeight: 700 }}
                   />
                   <Box sx={{ minWidth: 0 }}>
                     <Typography variant="caption" color="text.secondary" display="block" sx={{ lineHeight: 1.2 }}>
@@ -121,7 +121,7 @@ export function KYCommitteeCard({ committee, following = false, onToggleFollow }
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
               <CalendarMonth sx={{ ...iconRemSx('inline'), color: 'primary.main' }} aria-hidden />
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                Next meeting · {formatKyMeetingDate(committee.nextMeetingDate)}
+                Next meeting: {formatKyMeetingDate(committee.nextMeetingDate)}
               </Typography>
             </Box>
             {committee.nextMeetingAgendaPreview.length > 0 && (

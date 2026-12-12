@@ -49,11 +49,32 @@ import { withTimeout } from '@/lib/async-utils';
 import { usePersistedPageSize } from '@/lib/use-persisted-page-size';
 import { useFollowedBillsAndTopics } from '@/lib/use-followed-bills-topics';
 import { KY_TOPICS } from '@/lib/ky-topic-classifier';
-import { LANDING_TOPICS } from '@/components/home/landing-data';
+import { LANDING_TOPICS, POPULAR_SEARCHES } from '@/components/home/landing-data';
 import { FOLLOW_COPY } from '@/lib/follow-labels';
 import { useUser } from '@/app/lib/UserContext';
 import { trackTopicFilterUsed } from '@/lib/analytics';
 import { setPendingSearchSource } from '@/lib/search-source-handoff';
+
+
+/**
+ * Topic and popular-search chip rows. On phones they scroll sideways in one line
+ * (wrapped, the 44px touch-height chips stacked into a ~400px block before any
+ * bills showed); from `sm` up they wrap and center.
+ */
+const CHIP_ROW_SX = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 1,
+  flexWrap: { xs: 'nowrap', sm: 'wrap' },
+  justifyContent: { xs: 'flex-start', sm: 'center' },
+  overflowX: { xs: 'auto', sm: 'visible' },
+  mx: { xs: -2, sm: 0 },
+  px: { xs: 2, sm: 0 },
+  pb: { xs: 0.5, sm: 0 },
+  scrollbarWidth: 'none',
+  '&::-webkit-scrollbar': { display: 'none' },
+  '& .MuiChip-root': { flexShrink: 0 },
+} as const;
 
 export type BillsBrowseChamberMode = KyBillsBrowseChamberMode;
 
@@ -376,17 +397,17 @@ export function BillsBrowse({
     const billsWord = !browseCapped && total === 1 ? 'bill' : 'bills';
     if (!hasActiveClientFilters) {
       if (browseCapped && total > loaded) {
-        return `${totalLabel} ${billsWord} · Showing ${loaded.toLocaleString()} with the most recent activity`;
+        return `${totalLabel} ${billsWord}. Showing ${loaded.toLocaleString()} with the most recent activity`;
       }
       return `${totalLabel} ${billsWord}`;
     }
     const verb = !browseCapped && total === 1 ? 'matches' : 'match';
     let s = `${totalLabel} ${billsWord} ${verb} your filters`;
     if (browseCapped) {
-      s += ' · Based on the most recently updated bills in this view. More may match';
+      s += '. Based on the most recently updated bills in this view. More may match';
     }
     if (loaded < total) {
-      s += ` · Showing ${loaded.toLocaleString()} of ${totalLabel}`;
+      s += `. Showing ${loaded.toLocaleString()} of ${totalLabel}`;
     }
     return s;
   }, [hasActiveClientFilters, browseTotal, bills.length, browseCapped]);
@@ -396,12 +417,8 @@ export function BillsBrowse({
       <Container maxWidth="lg" sx={{ pt: 0, pb: 4 }}>
         <Box
           sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 1,
-            justifyContent: 'center',
-            mb: 3,
-            alignItems: 'center',
+            ...CHIP_ROW_SX,
+            mb: { xs: 1.5, sm: 3 },
             // WCAG 2.5.5: clickable chips need 44×44 on touch. Desktop keeps the
             // theme's 36px size="small" footprint. (`sm: 'auto'` here used to
             // drop the fixed height and let the wrapped flex line stretch every
@@ -425,32 +442,6 @@ export function BillsBrowse({
               sx={{ fontWeight: 500, borderRadius: '16px' }}
             />
           ))}
-          {/*
-           * These two aren't in KY_TOPICS (the classifier taxonomy the Topic
-           * dropdown/chips above filter against), so they route to a keyword
-           * search instead of `?topic=` — a `?topic=` value with no matching
-           * bill.topics entry would silently return zero results.
-           */}
-          <Chip
-            label="Women's health"
-            size="small"
-            clickable
-            variant="outlined"
-            component={Link}
-            href="/search?q=women%27s+health"
-            onClick={() => setPendingSearchSource('topic_chip')}
-            sx={{ fontWeight: 500, borderRadius: '16px' }}
-          />
-          <Chip
-            label="Data centers"
-            size="small"
-            clickable
-            variant="outlined"
-            component={Link}
-            href="/search?q=data+centers"
-            onClick={() => setPendingSearchSource('topic_chip')}
-            sx={{ fontWeight: 500, borderRadius: '16px' }}
-          />
           {!topicFilter && (
             <Chip
               label="more →"
@@ -476,6 +467,45 @@ export function BillsBrowse({
           {topicFilter && (
             <Chip label="All topics" size="small" clickable variant="outlined" onClick={() => setTopicInUrl('')} sx={{ fontWeight: 500, borderRadius: '16px' }} />
           )}
+        </Box>
+
+        {/*
+         * "Try searching": issues outside the classifier taxonomy (KY_TOPICS), so
+         * they open a keyword search instead of filtering here. A labeled row of its
+         * own keeps them from reading like the in-place topic filters above.
+         */}
+        <Box
+          component="nav"
+          aria-label="Try searching"
+          sx={{
+            ...CHIP_ROW_SX,
+            mt: { xs: 0, sm: -1.5 },
+            mb: 3,
+            '& .MuiChip-clickable': { height: { xs: 44, sm: 36 } },
+          }}
+        >
+          <Typography
+            component="span"
+            variant="caption"
+            sx={{ fontWeight: 700, color: 'text.secondary', mr: 0.5, flexShrink: 0, whiteSpace: 'nowrap' }}
+          >
+            Try searching
+          </Typography>
+          {POPULAR_SEARCHES.map(({ label, q }) => (
+            <Chip
+              key={q}
+              label={label}
+              icon={<Search fontSize="small" aria-hidden />}
+              aria-label={`Search bills for "${q}"`}
+              size="small"
+              clickable
+              variant="outlined"
+              component={Link}
+              href={`/search?q=${encodeURIComponent(q)}`}
+              onClick={() => setPendingSearchSource('topic_chip')}
+              sx={{ fontWeight: 500, borderRadius: '16px' }}
+            />
+          ))}
         </Box>
 
         {!supabase && (

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Box, Button, Chip, Typography } from '@mui/material';
 import { ArrowForward } from '@mui/icons-material';
 import { useTheme } from '@mui/material/styles';
-import { ICON_REM, TYPE, SECTION_TITLE_DISPLAY_SX } from '@/lib/ui-tokens';
+import { ICON_REM, TYPE, SECTION_TITLE_DISPLAY_SX, CHIP } from '@/lib/ui-tokens';
 
 export interface SectionHeaderProps {
   title: string;
@@ -36,7 +36,7 @@ export function SectionHeader({ title, icon, href, caption, beta }: SectionHeade
               {title}
             </Typography>
             {beta && (
-              <Chip label="Beta" size="small" color="warning" variant="outlined" sx={{ fontWeight: 600 }} />
+              <Chip label="Beta" size="small" color="warning" variant="outlined" sx={CHIP.compact} />
             )}
           </Box>
           {caption && (

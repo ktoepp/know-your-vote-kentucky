@@ -117,12 +117,12 @@ export function BillHearingsSection({ billId }: BillHearingsSectionProps) {
                   {meeting?.meeting_date && (
                     <>
                       {formatKyMeetingDate(meeting.meeting_date)}
-                      {meeting.time_and_location ? ` · ${meeting.time_and_location}` : ''}
+                      {meeting.time_and_location ? `, ${meeting.time_and_location}` : ''}
                     </>
                   )}
                   {committee && (
                     <>
-                      {meeting?.meeting_date ? ' · ' : ''}
+                      {meeting?.meeting_date ? <br /> : null}
                       <Link
                         href={`/committees/${encodeURIComponent(committee.slug)}`}
                         style={{ fontWeight: 600 }}

@@ -19,6 +19,7 @@ import {
   Tooltip as MuiTooltip,
   ToggleButton,
   ToggleButtonGroup,
+  Stack,
 } from '@mui/material';
 import {
   ArrowBack,
@@ -44,6 +45,7 @@ import { MemberName } from '@/components/civic/MemberName';
 import { BillNumber } from '@/components/bills/BillNumber';
 import { BillStatusMetaChip } from '@/components/bills/BillStatusMetaChip';
 import { BillProgressMeter } from '@/components/bills/BillProgressMeter';
+import { RollCallMembers } from '@/components/bills/RollCallMembers';
 import { ChamberChip, MetaChip } from '@/components/ui/Chip';
 import { ExpandableText } from '@/components/ui/ExpandableText';
 import { legislatorRoleDistrictLineFromSponsor } from '@/lib/legislator-display';
@@ -79,10 +81,7 @@ const BillHearingsSection = dynamic(
   { ssr: false, loading: () => null },
 );
 import { LegislativeStageTooltip } from '@/components/ui/LegislativeStageTooltip';
-import {
-  legiscanActionIndicatesVetoOverride,
-  legiscanHistoryIndicatesVetoOverride,
-} from '@/lib/map-legiscan-bill-status';
+import { deriveBillDetailStatus } from '@/lib/bill-detail-status';
 import { getKyEnactedBillEffectiveDateNotice } from '@/lib/ky-bill-effective-date';
 import {
   ROLL_CALL_OUTCOME_POLICY,
@@ -151,6 +150,8 @@ function fmtDate(d: string | null | undefined, opts?: Intl.DateTimeFormatOptions
 
 /** ky_votes row as mapped by fetchDbVotes (ky-bill-detail-server). */
 interface BillVoteRow {
+  /** ky_votes.id; keys the member list route. */
+  vote_id?: string;
   roll_call_id?: number;
   date?: string | null;
   desc?: string | null;
@@ -235,7 +236,7 @@ function VoteTallyBar({ yea, nay, nv, absent }: { yea: number; nay: number; nv: 
       sx={{ display: 'flex', gap: '2px', height: 11, borderRadius: '5px', overflow: 'hidden' }}
     >
       {segments.map((s) => (
-        <MuiTooltip key={s.key} title={`${s.label} · ${s.count}`} arrow enterDelay={200}>
+        <MuiTooltip key={s.key} title={`${s.label}: ${s.count}`} arrow enterDelay={200}>
           <Box sx={{ flexGrow: s.count, flexBasis: 0, minWidth: '3px', bgcolor: s.color }} />
         </MuiTooltip>
       ))}
@@ -346,6 +347,7 @@ function InlineRollCall({
         {(vote.nv ?? 0) > 0 && <VoteCountChip bucket="nv" count={vote.nv ?? 0} />}
         {(vote.absent ?? 0) > 0 && <VoteCountChip bucket="absent" count={vote.absent ?? 0} />}
       </Box>
+      {vote.vote_id && <RollCallMembers voteId={vote.vote_id} />}
     </Box>
   );
 }
@@ -371,7 +373,6 @@ function SponsorCard({
     : memberProfilePath({ name: sponsor.name, id: sponsor.name });
   const ballotpediaUrl = normalizeBallotpediaHref(sponsor.bio?.social?.ballotpedia ?? sponsor.ballotpedia);
   const officialProfileHref = httpUrlForUiLink(sponsor.bio?.social?.biography);
-  const isPrimary = sponsor.sponsor_type_id === 1;
   const roleLine = legislatorRoleDistrictLineFromSponsor(sponsor, legislators);
   const sponsorName = sponsor.name?.trim() || 'legislator';
 
@@ -386,10 +387,14 @@ function SponsorCard({
         position: 'relative',
         height: '100%',
         cursor: 'pointer',
+        // Flat row inside the section card (no nested border): hover tints the row
+        // instead of lifting a second card surface.
+        // Bleed 12px past the section padding so the row's own 12px inset keeps text
+        // aligned with the section heading. (Stack resets child margins, so no mx.)
+        left: -12,
+        width: 'calc(100% + 24px)',
         '&:hover .member-card-surface': {
-          boxShadow: theme.palette.mode === 'dark' ? CARD.hoverBoxShadowDark : CARD.hoverBoxShadow,
-          transform: CARD.hoverTransform,
-          borderColor: theme.palette.primary.main,
+          bgcolor: 'action.hover',
         },
         '&:has(.member-card-stretch-link:focus-visible) .member-card-surface': FOCUS_RING,
       }}
@@ -416,12 +421,13 @@ function SponsorCard({
           zIndex: 2,
           pointerEvents: 'none',
           borderRadius: 2,
-          border: `1px solid ${theme.palette.divider}`,
+          border: 'none',
+          bgcolor: 'transparent',
           height: '100%',
-          transition: CARD.hoverTransition,
+          transition: 'background-color 0.15s ease',
         }}
       >
-        <MuiCardContent>
+        <MuiCardContent sx={{ px: 1.5, py: 1, '&:last-child': { pb: 1 } }}>
           <LegislatorIdentityBlock
             name={<MemberName member={sponsor} variant="primary" />}
             nameComponent="h3"
@@ -434,18 +440,10 @@ function SponsorCard({
               initials: kyLegislatorAvatarInitials(sponsor),
               imgProps: { referrerPolicy: 'no-referrer' },
             }}
-            chips={
-              <MetaChip
-                label={isPrimary ? 'Primary sponsor' : 'Co-sponsor'}
-                size="small"
-                tone="primary"
-                variant="filled"
-              />
-            }
           />
 
           {sponsor.bio?.social?.email && (
-            <Box sx={{ mt: 1.5, mb: 0.5, pointerEvents: 'auto' }}>
+            <Box sx={{ mt: 1, pointerEvents: 'auto' }}>
               <CopyableEmail email={sponsor.bio.social.email} />
             </Box>
           )}
@@ -454,8 +452,7 @@ function SponsorCard({
             <Box
               sx={{
                 display: 'flex',
-                gap: 0.25,
-                mt: 1.5,
+                columnGap: 2.5,
                 flexWrap: 'wrap',
                 alignItems: 'center',
                 pointerEvents: 'auto',
@@ -482,7 +479,7 @@ function SponsorCard({
  * default is newest-first because this list's job is
  * "get me the current text" (the timeline defaults newest-first too; oldest-first is opt-in).
  */
-function BillTextVersionsList({ texts }: { texts: LegiScanText[] }) {
+function BillTextVersionsList({ texts, heading }: { texts: LegiScanText[]; heading: React.ReactNode }) {
   const [sortOrder, setSortOrder] = useState<'oldest' | 'newest'>('newest');
 
   const { rows, mostCurrentDocId } = useMemo(() => {
@@ -508,7 +505,20 @@ function BillTextVersionsList({ texts }: { texts: LegiScanText[] }) {
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1 }}>
+      {/* Heading and sort share one row; the sort wraps under the heading on narrow
+          cards and is hidden when there is only one version to order. */}
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 1,
+          mb: 1,
+        }}
+      >
+        {heading}
+        {rows.length > 1 && (
         <ToggleButtonGroup
           size="small"
           value={sortOrder}
@@ -525,6 +535,7 @@ function BillTextVersionsList({ texts }: { texts: LegiScanText[] }) {
             Newest first
           </ToggleButton>
         </ToggleButtonGroup>
+        )}
       </Box>
       {rows.map((t, i) => {
         const label = TEXT_TYPE_LABELS[t.type] ?? t.type;
@@ -546,14 +557,13 @@ function BillTextVersionsList({ texts }: { texts: LegiScanText[] }) {
             <Typography variant="body2" fontWeight={isCurrent ? 600 : 400} sx={{ flex: 1, minWidth: 0 }}>
               {label}
               {date && (
-                <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}>
-                  {' · '}
+                <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400, ml: 1 }}>
                   {fmtDate(date, { month: 'short', day: 'numeric', year: 'numeric' })}
                 </Box>
               )}
             </Typography>
             {isCurrent && (
-              <MuiChip label="Most current" size="small" color="primary" variant="outlined" sx={{ fontWeight: 600 }} />
+              <MuiChip label="Most current" size="small" color="primary" variant="outlined" sx={CHIP.compact} />
             )}
             {href && (
               <MuiButton
@@ -563,8 +573,8 @@ function BillTextVersionsList({ texts }: { texts: LegiScanText[] }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Read the ${label} version`}
-                endIcon={<OpenInNew sx={{ fontSize: '0.85rem !important' }} />}
-                sx={{ fontWeight: 600, py: 0, minWidth: 0 }}
+                endIcon={<OpenInNew sx={{ fontSize: '0.875rem !important' }} />}
+                sx={{ fontWeight: 600, py: 0, px: 0, ml: 1, minWidth: 0 }}
               >
                 Read
               </MuiButton>
@@ -587,10 +597,12 @@ function HistoryTimeline({
   history,
   votes = [],
   billNumber,
+  heading,
 }: {
   history: LegiScanHistory[];
   votes?: BillVoteRow[];
   billNumber: string;
+  heading: React.ReactNode;
 }) {
   const theme = useTheme();
   const { tooltipsEnabled } = useTooltips();
@@ -632,7 +644,11 @@ function HistoryTimeline({
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+      {/* Heading and sort share one row, matching Bill Text Versions. */}
+      <Box
+        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 2 }}
+      >
+        {heading}
         <ToggleButtonGroup
           size="small"
           value={sortOrder}
@@ -683,8 +699,7 @@ function HistoryTimeline({
             <Box sx={{ pb: 0, minWidth: 0, flex: 1 }}>
               <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 0.125, lineHeight: 1.3 }}>
                 {fmtDate(item.date, { month: 'short', day: 'numeric', year: 'numeric' })}
-                {' · '}
-                <Box component="span" sx={{ fontWeight: 600 }}>
+                <Box component="span" sx={{ fontWeight: 600, ml: 1 }}>
                   {item.chamber === 'H' ? 'House' : item.chamber === 'S' ? 'Senate' : item.chamber}
                 </Box>
               </Typography>
@@ -837,32 +852,8 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
   const primarySponsors = sponsors.filter(s => s.sponsor_type_id === 1);
   const coSponsors = sponsors.filter(s => s.sponsor_type_id !== 1);
 
-  /**
-   * Use the most recent important (importance === 1) history action to derive the
-   * authoritative status. LegiScan's status *code* (stored in bill.status) can lag
-   * behind the history entries, producing contradictions like "Signed by Governor"
-   * when the history says "Vetoed". The history array comes fresh from the API so
-   * it wins when it disagrees.
-   */
-  const effectiveStatus = (() => {
-    if (legiscanHistoryIndicatesVetoOverride(history)) return 'Veto Override';
-
-    if (!history.length) return bill.status;
-    const sorted = [...history].sort((a, b) => b.date.localeCompare(a.date) || b.importance - a.importance);
-    const topImportant = sorted.find(h => h.importance === 1);
-    if (!topImportant) return bill.status;
-    const a = topImportant.action.toLowerCase();
-    if (legiscanActionIndicatesVetoOverride(topImportant.action)) return 'Veto Override';
-    if (a.includes('vetoed') || (a.includes('veto') && !a.includes('override'))) return 'Vetoed';
-    if (a.includes('signed by governor') || a.includes('enacted') || a.includes('signed into law')) return 'Signed by Governor';
-    if (a.includes('delivered to secretary of state')) return 'Chaptered';
-    if (a.includes('became law without')) return 'Enacted';
-    if (a.includes('failed') || a.includes('died')) return 'Failed';
-    if (a.includes('enrolled')) return 'Enrolled';
-    if (a.includes('engrossed')) return 'Engrossed';
-    if (a.includes('passed') && (a.includes('house') || a.includes('senate') || a.includes('chamber'))) return 'Passed';
-    return bill.status;
-  })();
+  // History-derived status; see deriveBillDetailStatus (line-item vetoes read as law).
+  const effectiveStatus = deriveBillDetailStatus(bill.status, history);
 
   const effectiveDateNotice = getKyEnactedBillEffectiveDateNotice({ bill, effectiveStatus, history });
 
@@ -893,13 +884,13 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                   {bill.last_action && (
                     <>
                       <Typography
-                        component="span"
+                        component="div"
                         variant="caption"
-                        sx={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'text.secondary' }}
+                        sx={{ display: 'block', lineHeight: 1.4, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'text.secondary' }}
                       >
-                        Last action{bill.last_action_date ? ` · ${fmtDate(bill.last_action_date)}` : ''}
+                        Last action{bill.last_action_date ? `: ${fmtDate(bill.last_action_date)}` : ''}
                       </Typography>
-                      <Typography component="div" variant="body1" fontWeight={500} sx={{ fontSize: '1.02rem', mt: 0.25 }}>
+                      <Typography component="div" variant="body1" fontWeight={500} sx={{ fontSize: '1rem', mt: 0.25 }}>
                         <BillHistoryActionText text={bill.last_action} component="div" />
                       </Typography>
                     </>
@@ -908,7 +899,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                     <Typography
                       variant="body2"
                       color="text.secondary"
-                      sx={{ mt: bill.last_action ? 0.75 : 0, fontSize: '0.95rem' }}
+                      sx={{ mt: bill.last_action ? 0.5 : 0, fontSize: '0.9375rem', lineHeight: 1.4 }}
                     >
                       Introduced {fmtDate(bill.introduced_date)}
                     </Typography>
@@ -917,7 +908,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
               )}
             </Box>
 
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 2 }}>
               {bill.chamber && (() => {
                 const chamberKey = bill.chamber === 'house' ? 'house' : 'senate';
                 const chamberTip = governmentTooltips[chamberKey];
@@ -925,7 +916,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                   <ChamberChip
                     chamber={bill.chamber}
                     size="medium"
-                    sx={{ fontSize: '0.9rem', '& .MuiChip-label': { px: 1.25 } }}
+                    sx={{ fontSize: '0.875rem', '& .MuiChip-label': { px: 1.25 } }}
                   />
                 );
                 return chamberTip ? (
@@ -943,12 +934,16 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
               )}
               {bill.session && (() => {
                 const sessionTip = getSessionTooltip(bill.session);
+                // MetaChip (not a bare MuiChip) so the session tag gets the same
+                // CHIP.standard height/weight as the chamber and status chips beside it;
+                // the bare MuiChip rendered 24px tall next to their 36px.
                 const chip = (
-                  <MuiChip
+                  <MetaChip
                     label={formatBillLabelText(bill.session)}
+                    tone="default"
                     size="medium"
                     variant="outlined"
-                    sx={{ fontSize: '0.9rem', fontWeight: 600, '& .MuiChip-label': { px: 1.25 } }}
+                    sx={{ fontSize: '0.875rem', '& .MuiChip-label': { px: 1.25 } }}
                   />
                 );
                 return sessionTip ? (
@@ -1010,7 +1005,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                     <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
                       {bill.official_short_titles!.length > 1 ? 'Short titles: ' : 'Short title: '}
                     </Box>
-                    {bill.official_short_titles!.join(' · ')}
+                    {bill.official_short_titles!.join('; ')}
                   </Typography>
                 )}
                 {(bill.editorial_popular_names?.length ?? 0) > 0 && (
@@ -1018,7 +1013,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                     <Box component="span" sx={{ fontWeight: 600, color: 'text.primary' }}>
                       Also called:{' '}
                     </Box>
-                    {bill.editorial_popular_names!.join(' · ')}
+                    {bill.editorial_popular_names!.join('; ')}
                   </Typography>
                 )}
               </Box>
@@ -1029,7 +1024,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                 <ExpandableText
                   text={bill.description}
                   moreLabel="Show full description"
-                  typographyProps={{ variant: 'body1', color: 'text.secondary', sx: { lineHeight: 1.75, fontSize: '1.05rem' } }}
+                  typographyProps={{ variant: 'body1', color: 'text.secondary', sx: { lineHeight: 1.75, fontSize: '1rem' } }}
                 />
               </Box>
             )}
@@ -1056,7 +1051,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
 
             {effectiveDateNotice && (
               <Box sx={{ mt: 1.5, p: 1.5, borderRadius: 2, bgcolor: alpha(theme.palette.success.main, 0.08) }}>
-                <Typography variant="body1" fontWeight={600} sx={{ fontSize: '1.02rem' }}>
+                <Typography variant="body1" fontWeight={600} sx={{ fontSize: '1rem' }}>
                   {effectiveDateNotice.headline}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
@@ -1067,14 +1062,26 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
 
             {/* Full text + official source links — uniform padding so the group aligns. */}
             {(officialTextForAi || legiscanBillDocHref || showOfficialKyBillLink) && (
-              <Box sx={{ mt: 2, display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Box
+                sx={{
+                  mt: 2,
+                  display: 'flex',
+                  columnGap: 3,
+                  rowGap: 1,
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  // These read as links: drop the theme's 20px button padding so the
+                  // first one lines up with the card's text edge instead of indenting.
+                  '& > .MuiButton-root': { px: 0, minWidth: 0 },
+                }}
+              >
                 {officialTextForAi && (
                   <MuiButton
                     size="small"
                     href={officialTextForAi}
                     target="_blank"
                     rel="noopener noreferrer"
-                    endIcon={<OpenInNew sx={{ fontSize: '0.9rem !important' }} />}
+                    endIcon={<OpenInNew sx={{ fontSize: '0.875rem !important' }} />}
                     sx={{ fontWeight: 600, '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' } }}
                   >
                     Read the full text
@@ -1087,7 +1094,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                     href={kyLegBillHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    endIcon={<OpenInNew sx={{ fontSize: '0.85rem !important' }} />}
+                    endIcon={<OpenInNew sx={{ fontSize: '0.875rem !important' }} />}
                     sx={{ color: 'text.secondary', fontWeight: 500 }}
                   >
                     Kentucky Legislature
@@ -1100,7 +1107,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                     href={legiscanBillDocHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    endIcon={<OpenInNew sx={{ fontSize: '0.85rem !important' }} />}
+                    endIcon={<OpenInNew sx={{ fontSize: '0.875rem !important' }} />}
                     sx={{ color: 'text.secondary', fontWeight: 500 }}
                   >
                     LegiScan
@@ -1136,10 +1143,16 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
             {(history.length > 0 || billVotes.length > 0) && (
               <MuiCard sx={{ mb: 3, borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}>
                 <MuiCardContent>
-                  <Box sx={{ mb: 2.5 }}>
-                    <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight}>Legislative History</Typography>
-                  </Box>
-                  <HistoryTimeline history={history} votes={billVotes} billNumber={bill.bill_number} />
+                  <HistoryTimeline
+                    history={history}
+                    votes={billVotes}
+                    billNumber={bill.bill_number}
+                    heading={
+                      <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight}>
+                        Legislative History
+                      </Typography>
+                    }
+                  />
                 </MuiCardContent>
               </MuiCard>
             )}
@@ -1147,14 +1160,15 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
 
           {/* Right column — Sponsors + Text versions */}
           <MuiGrid item xs={12} md={5}>
-            {/* Sponsors — no card container/padding; the heading + interactive member
-                cards sit directly in the column (each card carries its own surface). */}
+            {/* Sponsors — heading sits inside the section card like every other card
+                on the page; each member card inside keeps its own hover surface. */}
             {primarySponsors.length > 0 && (
-              <Box sx={{ mb: 3 }}>
-                <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight} gutterBottom>
+              <MuiCard sx={{ mb: 3, borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}>
+                <MuiCardContent>
+                <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight} sx={{ mb: 0.5 }}>
                   {primarySponsors.length === 1 ? 'Primary Sponsor' : 'Primary Sponsors'}
                 </Typography>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Stack divider={<MuiDivider flexItem />} spacing={1}>
                   {primarySponsors.map((s) => (
                     <SponsorCard
                       key={s.people_id}
@@ -1168,16 +1182,18 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                       }
                     />
                   ))}
-                </Box>
-              </Box>
+                </Stack>
+                </MuiCardContent>
+              </MuiCard>
             )}
 
             {coSponsors.length > 0 && (
-              <Box sx={{ mb: 3 }}>
-                <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight} gutterBottom>
+              <MuiCard sx={{ mb: 3, borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}>
+                <MuiCardContent>
+                <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight} sx={{ mb: 0.5 }}>
                   Co-sponsors ({coSponsors.length})
                 </Typography>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Stack divider={<MuiDivider flexItem />} spacing={1}>
                   {coSponsors.map((s) => (
                     <SponsorCard
                       key={s.people_id}
@@ -1189,20 +1205,23 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                       }
                     />
                   ))}
-                </Box>
-              </Box>
+                </Stack>
+                </MuiCardContent>
+              </MuiCard>
             )}
 
             {/* Bill text versions — compact, deduped by stage, toggleable like the timeline */}
             {texts.length > 0 && (
               <MuiCard sx={{ mb: 3, borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}>
                 <MuiCardContent>
-                  <Box sx={{ mb: 1 }}>
-                    <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight}>
-                      Bill Text Versions
-                    </Typography>
-                  </Box>
-                  <BillTextVersionsList texts={texts} />
+                  <BillTextVersionsList
+                    texts={texts}
+                    heading={
+                      <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight}>
+                        Bill Text Versions
+                      </Typography>
+                    }
+                  />
                 </MuiCardContent>
               </MuiCard>
             )}
