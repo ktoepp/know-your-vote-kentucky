@@ -276,7 +276,7 @@ export const MemberCard = React.memo(function MemberCard({
         <Box
           sx={{
             display: 'flex',
-            gap: 0.25,
+            columnGap: 2.5,
             flexWrap: 'wrap',
             alignItems: 'center',
             mt: 1.25,

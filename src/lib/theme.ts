@@ -313,6 +313,11 @@ export const lightTheme = createTheme({
         select: {
           minHeight: '44px !important',
           boxSizing: 'border-box',
+          // Center the one-line value in the 44px box. MUI's 8.5px/16.5px vertical
+          // padding assumes its own ~40/56px height, so with the 44px floor the text
+          // sat ~15px high. Padding (not flex) keeps the ellipsis on long values.
+          paddingTop: 'calc((44px - 1.4375em) / 2)',
+          paddingBottom: 'calc((44px - 1.4375em) / 2)',
         },
       },
     },

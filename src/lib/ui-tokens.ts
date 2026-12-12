@@ -107,7 +107,11 @@ export const LEGISLATOR_EXTERNAL_LINK = {
     textTransform: 'none',
     fontSize: '0.8125rem',
     minHeight: 32,
-    '&:hover': { bgcolor: 'action.hover' },
+    // Text-link style with no horizontal padding, so the first link lines up with
+    // the email/name text above it instead of sitting indented by the button inset.
+    px: 0,
+    minWidth: 0,
+    '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' },
   },
   iconSx: { fontSize: '0.9rem', opacity: 0.65 },
 } as const;
