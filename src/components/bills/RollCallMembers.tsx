@@ -41,16 +41,8 @@ const SR_ONLY = {
 /** Groups larger than this show the first N rows until "Show all" is pressed. */
 const GROUP_PREVIEW_ROWS = 24;
 
-function memberMeta(m: RollCallMember): string {
-  const parts: string[] = [];
-  if (m.party_letter) parts.push(m.party_letter);
-  if (m.district) parts.push(`District ${m.district}`);
-  return parts.join(' · ');
-}
-
 function MemberRow({ m }: { m: RollCallMember }) {
   const matched = Boolean(m.name && m.kyvky_path);
-  const meta = memberMeta(m);
   return (
     <Box
       component="li"
@@ -59,32 +51,34 @@ function MemberRow({ m }: { m: RollCallMember }) {
         justifyContent: 'space-between',
         alignItems: 'baseline',
         gap: 1,
-        px: 1,
-        py: 0.75,
+        px: 0.75,
+        py: 0.25,
         borderRadius: 1,
         minWidth: 0,
+        lineHeight: 1.45,
         '&:hover': { bgcolor: 'action.hover' },
       }}
     >
       {matched ? (
-        <Link
-          component={NextLink}
-          href={m.kyvky_path as string}
-          underline="hover"
-          sx={{ fontWeight: 500, minWidth: 0, overflowWrap: 'anywhere' }}
-        >
-          {m.name}
-          {/* Screen readers hear party and district with the name. */}
-          {meta && <Box component="span" sx={SR_ONLY}>{`, ${meta}`}</Box>}
-        </Link>
+        <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+          <Link component={NextLink} href={m.kyvky_path as string} underline="hover" sx={{ fontWeight: 500 }}>
+            {m.name}
+          </Link>
+          {m.party_letter && (
+            <Box component="span" sx={{ color: 'text.secondary' }}>
+              {' '}({m.party_letter})
+            </Box>
+          )}
+        </Box>
       ) : (
         <Box component="span" sx={{ color: 'text.secondary' }}>
           Member not matched (LegiScan ID {m.legiscan_people_id ?? 'unknown'})
         </Box>
       )}
-      {matched && meta && (
-        <Box component="span" aria-hidden sx={{ color: 'text.secondary', fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>
-          {meta}
+      {matched && m.district && (
+        <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>
+          <Box component="span" sx={SR_ONLY}>District </Box>
+          {m.district}
         </Box>
       )}
     </Box>
@@ -95,18 +89,28 @@ function GroupList({ bucket, members }: { bucket: VoteBucket; members: RollCallM
   const theme = useTheme();
   const [showAll, setShowAll] = useState(false);
   const color = voteBucketChipColor(bucket);
-  const dot = color === 'default' ? theme.palette.text.disabled : theme.palette[color].main;
+  const accent = color === 'default' ? theme.palette.text.disabled : theme.palette[color].main;
   const label = `${voteBucketLabel(bucket)} (${members.length})`;
   const capped = !showAll && members.length > GROUP_PREVIEW_ROWS;
   const visible = capped ? members.slice(0, GROUP_PREVIEW_ROWS) : members;
   return (
     <Box component="section" aria-label={label}>
       <Typography
-        variant="body2"
-        component="h4"
-        sx={{ fontFamily: theme.typography.fontFamily, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.25, color: 'text.secondary' }}
+        variant="subtitle2"
+        // Not an <h4>: globals.css styles h1-h6 unlayered, which beats MUI's layered sx.
+        component="p"
+        role="heading"
+        aria-level={4}
+        sx={{
+          fontWeight: 700,
+          fontSize: '0.9375rem',
+          color: 'text.primary',
+          borderLeft: `3px solid ${accent}`,
+          pl: 1,
+          mb: 0.5,
+          lineHeight: 1.4,
+        }}
       >
-        <Box component="span" aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: dot }} />
         {label}
       </Typography>
       <Typography
@@ -190,7 +194,7 @@ export function RollCallMembers({ voteId }: { voteId: string }) {
         {open ? 'Hide how members voted' : 'Show how members voted'}
       </Button>
       <Collapse in={open} unmountOnExit={false}>
-        <Box id={panelId} aria-live="polite" sx={{ pt: 0.5, display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+        <Box id={panelId} aria-live="polite" sx={{ pt: 0.5, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {state.status === 'loading' && (
             <Typography variant="body2" color="text.secondary">
               Loading members…
