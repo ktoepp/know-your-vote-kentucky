@@ -10,6 +10,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { KYLegislator } from '@/types/kentucky';
 import { bucketLegiscanVoteText, type VoteBucket } from '@/lib/legiscan-vote-tally';
 import { memberProfilePath } from '@/lib/ky-member-utils';
+import { formatPartyLetterAbbrev } from '@/lib/bill-display';
 
 export interface RollCallEntry {
   legislator_id: string;
@@ -18,7 +19,7 @@ export interface RollCallEntry {
 
 export type RollCallLegislator = Pick<
   KYLegislator,
-  'id' | 'legiscan_id' | 'name' | 'last_name' | 'chamber' | 'district'
+  'id' | 'legiscan_id' | 'name' | 'last_name' | 'chamber' | 'district' | 'party'
 > & { profile_slug?: string | null };
 
 export interface RollCallMember {
@@ -28,6 +29,8 @@ export interface RollCallMember {
   kyvky_path: string | null;
   chamber: 'house' | 'senate' | null;
   district: string | null;
+  /** Official affiliation as a letter ("R", "D", ...), or null when unknown. */
+  party_letter: string | null;
 }
 
 export type RollCallGroups = Record<VoteBucket, RollCallMember[]>;
@@ -77,6 +80,7 @@ export function groupRollCall(
       kyvky_path: leg ? memberProfilePath(leg) : null,
       chamber: leg?.chamber ?? null,
       district: leg?.district ?? null,
+      party_letter: formatPartyLetterAbbrev(leg?.party) || null,
     };
     tmp[bucketLegiscanVoteText(entry.vote)].push({ m, key: sortKey(m, leg) });
   }
@@ -105,7 +109,7 @@ export async function fetchLegislatorsByPeopleIds(
   if (ids.length === 0) return map;
   const { data, error } = await supabase
     .from('ky_legislators')
-    .select('id, legiscan_id, name, last_name, profile_slug, chamber, district')
+    .select('id, legiscan_id, name, last_name, profile_slug, chamber, district, party')
     .in('legiscan_id', ids);
   if (error || !data) return map;
   for (const row of data as RollCallLegislator[]) {

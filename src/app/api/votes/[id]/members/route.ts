@@ -10,7 +10,7 @@ import {
 /**
  * GET /api/votes/{ky_votes.id}/members — how each member voted on one roll call
  * (WS6-18). Read-only over ky_votes.roll_call, anon client, cached at the CDN
- * for a day. Names only: party is shown on member profiles.
+ * for a day. Includes each member's party letter (WS6-18 option a).
  */
 const CACHE_HEADERS = {
   'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',

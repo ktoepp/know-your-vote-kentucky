@@ -16,6 +16,7 @@ function leg(id: number, name: string, last: string, extra: Partial<RollCallLegi
     chamber: "house",
     district: String(id),
     profile_slug: null,
+    party: "Republican",
     ...extra,
   };
 }
@@ -24,7 +25,7 @@ const legislators = new Map<string, RollCallLegislator>([
   ["1", leg(1, "Zed Adams", "Adams")],
   ["2", leg(2, "Amy Young", "Young")],
   ["3", leg(3, "Bo Miller", "Miller", { profile_slug: "bo-miller-hd-3" })],
-  ["4", leg(4, "Cy Brown", "Brown")],
+  ["4", leg(4, "Cy Brown", "Brown", { party: "Democratic" })],
   ["5", leg(5, "Di Carter", "Carter", { chamber: "senate" })],
 ]);
 
@@ -95,6 +96,18 @@ describe("groupRollCall", () => {
     assert.equal(g.yea[0].kyvky_path, "/members/bo-miller-hd-3");
     assert.equal(g.yea[0].chamber, "house");
     assert.equal(g.yea[0].district, "3");
+  });
+
+  test("adds the party letter, or null when unmatched", () => {
+    const g = groupRollCall(
+      [
+        { legislator_id: "3", vote: "Yea" },
+        { legislator_id: "4", vote: "Yea" },
+        { legislator_id: "999", vote: "Yea" },
+      ],
+      legislators,
+    );
+    assert.deepEqual(g.yea.map((m) => m.party_letter), ["D", "R", null]);
   });
 
   test("empty roll call gives empty groups", () => {
