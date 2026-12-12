@@ -25,7 +25,7 @@ import {
   Typography,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import NextLink from 'next/link';
+import NextLink from '@/components/RouteAwareLink';
 import { Search as SearchIcon } from '@mui/icons-material';
 import type { Feature, FeatureCollection } from 'geojson';
 import type { KYLegislator } from '@/types/kentucky';

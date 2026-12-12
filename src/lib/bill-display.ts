@@ -1,5 +1,6 @@
 import type { KYBill } from '@/types/kentucky';
 import { formatCivicDate } from '@/lib/civic-date';
+import { sessionHasEnded } from '@/lib/ky-sessions';
 
 /**
  * Chamber from DB, or inferred from Kentucky bill number (HB/HR/… vs SB/SR/…).
@@ -297,21 +298,34 @@ export function classifyKyBillBrowseBucket(bill: KYBill): KyBillBrowseBucket {
 }
 
 /** Browse/search: filter key is a bucket; unknown strings fall back to case-insensitive `status` equality. */
-export function billMatchesBrowseStatusFilter(bill: KYBill, filter: string | null | undefined): boolean {
+export function billMatchesBrowseStatusFilter(
+  bill: KYBill,
+  filter: string | null | undefined,
+  asOf: Date = new Date(),
+): boolean {
   if (filter == null || filter === '' || filter === 'all') return true;
   const f = filter.trim();
   if (f === 'all') return true;
   if (!BROWSE_STATUS_BUCKETS.has(f)) {
     return (bill.status || '').trim().toLowerCase() === f.toLowerCase();
   }
-  return classifyKyBillBrowseBucket(bill) === f;
+  const bucket = classifyKyBillBrowseBucket(bill);
+  if (bucket !== f) return false;
+  // A pending bill from a session that has adjourned sine die died there; the status chip
+  // already reads "Adjourned Sine Die" (BillStatusMetaChip), so keep it out of the
+  // "Introduced" and "In committee" filters too. Unknown sessions are left as-is.
+  if ((bucket === 'introduced' || bucket === 'in_committee') && sessionHasEnded(bill.session, asOf)) return false;
+  return true;
 }
 
 /**
- * Label for status chips: use full "Signed by Governor" when the DB has only "Signed".
+ * Label for status chips: use full "Signed by Governor" when the DB has only "Signed",
+ * and "Became Law" for LegiScan's "Chaptered" (the bill has an Acts chapter number;
+ * "chaptered" is jargon to most readers). The stored status value is unchanged.
  */
 export function billStatusChipLabel(status: string | null | undefined): string {
   if (status == null || String(status).trim() === '') return '';
+  if (String(status).trim().toLowerCase() === 'chaptered') return 'Became Law';
   if (isSignedByGovernorBillStatus(status)) {
     const t = String(status).trim().toLowerCase();
     if (t === 'signed' || !t.includes('governor')) return 'Signed by Governor';

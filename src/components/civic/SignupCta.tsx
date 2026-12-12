@@ -1,6 +1,6 @@
 'use client';
 
-import NextLink from 'next/link';
+import NextLink from '@/components/RouteAwareLink';
 import { Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { useUser } from '@/app/lib/UserContext';
 import { trackSignupCtaClicked } from '@/lib/analytics';

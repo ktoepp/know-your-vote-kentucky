@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { Box, Container, Divider, Link as MuiLink, Stack, Typography } from '@mui/material';
-import Link from 'next/link';
+import Link from '@/components/RouteAwareLink';
 import Image from 'next/image';
 import { APP_VERSION } from '@/lib/app-version';
 import { CC_BY_4_NAME, CC_BY_4_URL, LEGISCAN_CHANGES_NOTE, LEGISCAN_URL } from '@/lib/legiscan-attribution';

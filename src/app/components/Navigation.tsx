@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import Link from 'next/link';
+import Link from '@/components/RouteAwareLink';
 import Image from 'next/image';
 import { usePathname, useRouter } from 'next/navigation';
 import { alpha, useTheme, type Theme, type SxProps } from '@mui/material/styles';
