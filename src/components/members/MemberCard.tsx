@@ -152,7 +152,7 @@ export const MemberCard = React.memo(function MemberCard({
     <>
       {/* Tight rhythm: the email row is already 44px tall (copy button touch target),
           so extra Stack/Divider spacing read as empty bands between sections. */}
-      <Divider sx={{ mt: -0.5, mb: 0.75 }} />
+      <Divider sx={{ mt: -0.5, mb: 1 }} />
       <Stack spacing={0.75}>
           {leg.email && (
             <Box
@@ -336,7 +336,7 @@ export const MemberCard = React.memo(function MemberCard({
         sx={{
           borderTop: 1,
           borderColor: 'divider',
-          pt: 2,
+          pt: 1.5,
           mt: -0.5,
           pointerEvents: pointerPassthrough ? 'auto' : undefined,
         }}
@@ -401,13 +401,15 @@ export const MemberCard = React.memo(function MemberCard({
             <Box
               sx={{
                 display: 'grid',
-                gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1fr)' },
+                gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1.6fr) minmax(0, 1fr)' },
                 columnGap: 4,
                 rowGap: 2,
                 alignItems: 'center',
               }}
             >
-              <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+              {/* 8px between blocks so the email row sits centred between its two
+                  dividers (divider mb 8px above, 8px to the footer rule below). */}
+              <Stack spacing={1} sx={{ minWidth: 0 }}>
                 {header}
                 <Box>{body}</Box>
                 {footer}
