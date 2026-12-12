@@ -36,7 +36,7 @@ const STEPS: { title: string; body: string; meter?: string }[] = [
   },
   {
     title: '3. Readings and floor vote',
-    body: 'The Kentucky Constitution requires three readings in each chamber on separate days before final passage. After the readings the full chamber debates, may amend, and votes. Most bills need at least two-fifths of the members elected and a majority of those voting. Appropriation and revenue bills need a majority of all members elected.',
+    body: 'The Kentucky Constitution requires three readings in each chamber on separate days before final passage. After the readings the full chamber debates, may amend, and votes. Most bills need at least two-fifths of the members elected and a majority of those voting. Bills that appropriate money or create debt need a majority of all members elected. In odd-numbered years, bills that raise revenue or appropriate funds need three-fifths of all members elected.',
     meter: 'Meter advances to "Passed House" or "Passed Senate", whichever is the origin chamber.',
   },
   {
