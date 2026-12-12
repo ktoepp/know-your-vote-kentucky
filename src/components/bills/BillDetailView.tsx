@@ -45,6 +45,7 @@ import { MemberName } from '@/components/civic/MemberName';
 import { BillNumber } from '@/components/bills/BillNumber';
 import { BillStatusMetaChip } from '@/components/bills/BillStatusMetaChip';
 import { BillProgressMeter } from '@/components/bills/BillProgressMeter';
+import { RollCallMembers } from '@/components/bills/RollCallMembers';
 import { ChamberChip, MetaChip } from '@/components/ui/Chip';
 import { ExpandableText } from '@/components/ui/ExpandableText';
 import { legislatorRoleDistrictLineFromSponsor } from '@/lib/legislator-display';
@@ -149,6 +150,8 @@ function fmtDate(d: string | null | undefined, opts?: Intl.DateTimeFormatOptions
 
 /** ky_votes row as mapped by fetchDbVotes (ky-bill-detail-server). */
 interface BillVoteRow {
+  /** ky_votes.id; keys the member list route. */
+  vote_id?: string;
   roll_call_id?: number;
   date?: string | null;
   desc?: string | null;
@@ -344,6 +347,7 @@ function InlineRollCall({
         {(vote.nv ?? 0) > 0 && <VoteCountChip bucket="nv" count={vote.nv ?? 0} />}
         {(vote.absent ?? 0) > 0 && <VoteCountChip bucket="absent" count={vote.absent ?? 0} />}
       </Box>
+      {vote.vote_id && <RollCallMembers voteId={vote.vote_id} />}
     </Box>
   );
 }
