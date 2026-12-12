@@ -3,7 +3,6 @@ import type { KYBill, KYLegislatorRoster } from '@/types/kentucky';
 import { HomeBillCarousel } from '@/components/home/HomeBillCarousel';
 import { HomeSearchSection } from '@/components/home/HomeSearchSection';
 import { HomeSeatsChangedCallout } from '@/components/home/HomeSeatsChangedCallout';
-import { LandingFeatures } from '@/components/home/LandingFeatures';
 import { LandingMapSection } from '@/components/home/LandingMapSection';
 import { LandingTopics } from '@/components/home/LandingTopics';
 import { isKySessionInProgress } from '@/lib/home-session-timing';
@@ -15,13 +14,11 @@ import { isKySessionInProgress } from '@/lib/home-session-timing';
  * + map section, each hydrating on their own timer).
  */
 export function HomePageContent({
-  currentSessionBillCount,
   authHero,
   trendingBills,
   latestActionBills,
   legislators,
 }: {
-  currentSessionBillCount?: number;
   authHero: React.ReactNode;
   trendingBills?: KYBill[];
   latestActionBills?: KYBill[];
@@ -58,9 +55,6 @@ export function HomePageContent({
         <HomeSeatsChangedCallout />
         <Box data-attr="home-section-map">
           <LandingMapSection />
-        </Box>
-        <Box data-attr="home-section-features">
-          <LandingFeatures currentSessionBillCount={currentSessionBillCount} />
         </Box>
         <Box data-attr="home-section-bills">
           {inSession ? latest : trending}
