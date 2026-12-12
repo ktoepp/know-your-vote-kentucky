@@ -4,8 +4,9 @@
  * "Show how members voted" disclosure for one roll call (WS6-18). Collapsed by
  * default; the member list is fetched once, on first expand, from
  * /api/votes/{voteId}/members (CDN-cached), so the bill page payload is unchanged.
- * One linked row per member with party letter and district (design option A),
- * sorted by last name; no avatars.
+ * One linked chip per member (portrait with party badge, name, district), like
+ * the sponsor cards, sorted by last name. Portraits lazy-load and big groups show
+ * 24 chips until expanded, so first paint stays light.
  */
 import React, { useCallback, useId, useState } from 'react';
 import NextLink from 'next/link';
@@ -14,6 +15,7 @@ import { ExpandMore } from '@mui/icons-material';
 import { useTheme } from '@mui/material/styles';
 import type { VoteBucket } from '@/lib/legiscan-vote-tally';
 import { voteBucketChipColor, voteBucketLabel } from '@/lib/vote-display';
+import { LegislatorAvatar } from '@/components/members/LegislatorAvatar';
 import type { RollCallGroups, RollCallMember } from '@/lib/roll-call-members';
 
 /** Mirrors ROLL_CALL_GROUP_ORDER in roll-call-members.ts (kept local so no server code enters the client bundle). */
@@ -41,46 +43,73 @@ const SR_ONLY = {
 /** Groups larger than this show the first N rows until "Show all" is pressed. */
 const GROUP_PREVIEW_ROWS = 24;
 
-function MemberRow({ m }: { m: RollCallMember }) {
-  const matched = Boolean(m.name && m.kyvky_path);
+const PARTY_NAMES: Record<string, string> = { R: 'Republican', D: 'Democrat', I: 'Independent', L: 'Libertarian', G: 'Green' };
+
+/** "HD 54" / "SD 12": compact, the notation the LRC uses. */
+function districtLabel(m: RollCallMember): string | null {
+  if (!m.district) return null;
+  if (m.chamber === 'house') return `HD ${m.district}`;
+  if (m.chamber === 'senate') return `SD ${m.district}`;
+  return m.district;
+}
+
+const CHIP_SX = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 1,
+  minWidth: 0,
+  height: '100%',
+  py: 0.5,
+  pl: 0.5,
+  pr: 1.5,
+  borderRadius: 999,
+  border: '1px solid',
+  borderColor: 'divider',
+  bgcolor: 'background.paper',
+  textDecoration: 'none',
+  color: 'text.primary',
+  transition: 'border-color 120ms',
+  '&:hover': { borderColor: 'primary.main' },
+  '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 2 },
+} as const;
+
+/** Medium chip like the sponsor cards: portrait with party badge, name, district below. */
+function MemberChip({ m }: { m: RollCallMember }) {
+  if (!m.name || !m.kyvky_path) {
+    return (
+      <Box component="li" sx={{ ...CHIP_SX, pl: 1.5, color: 'text.secondary', fontSize: '0.8125rem' }}>
+        Member not matched (LegiScan ID {m.legiscan_people_id ?? 'unknown'})
+      </Box>
+    );
+  }
+  const district = districtLabel(m);
+  const party = m.party_letter ? PARTY_NAMES[m.party_letter] ?? m.party_letter : null;
   return (
-    <Box
-      component="li"
-      sx={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'baseline',
-        gap: 1,
-        px: 0.75,
-        py: 0.25,
-        borderRadius: 1,
-        minWidth: 0,
-        lineHeight: 1.45,
-        '&:hover': { bgcolor: 'action.hover' },
-      }}
-    >
-      {matched ? (
-        <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
-          <Link component={NextLink} href={m.kyvky_path as string} underline="hover" sx={{ fontWeight: 500 }}>
+    <Box component="li" sx={{ minWidth: 0 }}>
+      <Box component={NextLink} href={m.kyvky_path} sx={CHIP_SX}>
+        <LegislatorAvatar
+          src={m.photo_url || undefined}
+          alt=""
+          initials={m.initials || '?'}
+          party={m.party_letter}
+          imgProps={{ referrerPolicy: 'no-referrer', loading: 'lazy' }}
+          sx={{ width: 32, height: 32, fontSize: '0.75rem' }}
+        />
+        <Box sx={{ minWidth: 0, lineHeight: 1.25 }}>
+          <Box
+            component="span"
+            sx={{ display: 'block', fontWeight: 600, fontSize: '0.875rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}
+          >
             {m.name}
-          </Link>
-          {m.party_letter && (
-            <Box component="span" sx={{ color: 'text.secondary' }}>
-              {' '}({m.party_letter})
+          </Box>
+          {party && <Box component="span" sx={SR_ONLY}>{`, ${party}`}</Box>}
+          {district && (
+            <Box component="span" sx={{ display: 'block', fontSize: '0.75rem', color: 'text.secondary' }}>
+              {district}
             </Box>
           )}
         </Box>
-      ) : (
-        <Box component="span" sx={{ color: 'text.secondary' }}>
-          Member not matched (LegiScan ID {m.legiscan_people_id ?? 'unknown'})
-        </Box>
-      )}
-      {matched && m.district && (
-        <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.8125rem', whiteSpace: 'nowrap' }}>
-          <Box component="span" sx={SR_ONLY}>District </Box>
-          {m.district}
-        </Box>
-      )}
+      </Box>
     </Box>
   );
 }
@@ -121,12 +150,12 @@ function GroupList({ bucket, members }: { bucket: VoteBucket; members: RollCallM
           p: 0,
           listStyle: 'none',
           display: 'grid',
-          gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' },
-          columnGap: 2,
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 160px), 1fr))',
+          gap: 0.75,
         }}
       >
         {visible.map((m, i) => (
-          <MemberRow key={`${m.legiscan_people_id ?? 'x'}-${i}`} m={m} />
+          <MemberChip key={`${m.legiscan_people_id ?? 'x'}-${i}`} m={m} />
         ))}
       </Typography>
       {members.length > GROUP_PREVIEW_ROWS && (

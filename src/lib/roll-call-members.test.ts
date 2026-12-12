@@ -26,7 +26,7 @@ const legislators = new Map<string, RollCallLegislator>([
   ["2", leg(2, "Amy Young", "Young")],
   ["3", leg(3, "Bo Miller", "Miller", { profile_slug: "bo-miller-hd-3" })],
   ["4", leg(4, "Cy Brown", "Brown", { party: "Democratic" })],
-  ["5", leg(5, "Di Carter", "Carter", { chamber: "senate" })],
+  ["5", leg(5, "Di Carter", "Carter", { chamber: "senate", district: "SD-005" })],
 ]);
 
 describe("groupRollCall", () => {
@@ -96,6 +96,22 @@ describe("groupRollCall", () => {
     assert.equal(g.yea[0].kyvky_path, "/members/bo-miller-hd-3");
     assert.equal(g.yea[0].chamber, "house");
     assert.equal(g.yea[0].district, "3");
+  });
+
+  test("adds photo (LegiScan fallback) and initials", () => {
+    const m = new Map<string, RollCallLegislator>([
+      ["8", leg(8, "Eve Stone", "Stone", { first_name: "Eve", photo_url: null, legiscan_image_url: "//img.example/eve.jpg" })],
+    ]);
+    const g = groupRollCall([{ legislator_id: "8", vote: "Yea" }, { legislator_id: "9", vote: "Yea" }], m);
+    assert.equal(g.yea[0].photo_url, "https://img.example/eve.jpg");
+    assert.equal(g.yea[0].initials, "ES");
+    assert.equal(g.yea[1].photo_url, null);
+    assert.equal(g.yea[1].initials, null);
+  });
+
+  test("normalizes district to a bare number", () => {
+    const g = groupRollCall([{ legislator_id: "5", vote: "Yea" }], legislators);
+    assert.equal(g.yea[0].district, "5");
   });
 
   test("adds the party letter, or null when unmatched", () => {

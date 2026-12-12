@@ -9,8 +9,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { KYLegislator } from '@/types/kentucky';
 import { bucketLegiscanVoteText, type VoteBucket } from '@/lib/legiscan-vote-tally';
-import { memberProfilePath } from '@/lib/ky-member-utils';
+import {
+  kyLegislatorAvatarInitials,
+  memberProfilePath,
+  normalizeLegislatorPhotoUrl,
+} from '@/lib/ky-member-utils';
 import { formatPartyLetterAbbrev } from '@/lib/bill-display';
+import { parseKyDistrictNumber } from '@/lib/ky-district-geo';
 
 export interface RollCallEntry {
   legislator_id: string;
@@ -20,7 +25,12 @@ export interface RollCallEntry {
 export type RollCallLegislator = Pick<
   KYLegislator,
   'id' | 'legiscan_id' | 'name' | 'last_name' | 'chamber' | 'district' | 'party'
-> & { profile_slug?: string | null };
+> & {
+  profile_slug?: string | null;
+  first_name?: string | null;
+  photo_url?: string | null;
+  legiscan_image_url?: string | null;
+};
 
 export interface RollCallMember {
   legiscan_people_id: number | null;
@@ -28,9 +38,14 @@ export interface RollCallMember {
   name: string | null;
   kyvky_path: string | null;
   chamber: 'house' | 'senate' | null;
+  /** Bare district number ("54" from "HD-054"). */
   district: string | null;
   /** Official affiliation as a letter ("R", "D", ...), or null when unknown. */
   party_letter: string | null;
+  /** Portrait (photo_url, else LegiScan image), or null. */
+  photo_url: string | null;
+  /** Avatar fallback initials. */
+  initials: string | null;
 }
 
 export type RollCallGroups = Record<VoteBucket, RollCallMember[]>;
@@ -79,8 +94,12 @@ export function groupRollCall(
       name: leg?.name?.trim() || null,
       kyvky_path: leg ? memberProfilePath(leg) : null,
       chamber: leg?.chamber ?? null,
-      district: leg?.district ?? null,
+      district: parseKyDistrictNumber(leg?.district) ?? leg?.district ?? null,
       party_letter: formatPartyLetterAbbrev(leg?.party) || null,
+      photo_url: leg ? normalizeLegislatorPhotoUrl(leg.photo_url || leg.legiscan_image_url) : null,
+      initials: leg
+        ? kyLegislatorAvatarInitials({ name: leg.name, first_name: leg.first_name ?? null, last_name: leg.last_name })
+        : null,
     };
     tmp[bucketLegiscanVoteText(entry.vote)].push({ m, key: sortKey(m, leg) });
   }
@@ -109,7 +128,9 @@ export async function fetchLegislatorsByPeopleIds(
   if (ids.length === 0) return map;
   const { data, error } = await supabase
     .from('ky_legislators')
-    .select('id, legiscan_id, name, last_name, profile_slug, chamber, district, party')
+    .select(
+      'id, legiscan_id, name, first_name, last_name, profile_slug, chamber, district, party, photo_url, legiscan_image_url',
+    )
     .in('legiscan_id', ids);
   if (error || !data) return map;
   for (const row of data as RollCallLegislator[]) {
