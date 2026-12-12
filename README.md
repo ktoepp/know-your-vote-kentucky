@@ -92,7 +92,7 @@ Heavy deps removed from the root app (puppeteer, pdf tooling, GCS client, `three
 - **Framework:** Next.js 15 (App Router), React 18, TypeScript
 - **UI:** MUI (primary), Tailwind (tooltip layer only)
 - **Database:** Supabase / Postgres — schema in `supabase/migrations/`
-- **AI:** Anthropic Claude (bill-detail summaries, intelligence scoring)
+- **AI:** Anthropic Claude (bill-detail summaries)
 - **Data:** LegiScan, Open States, KY LRC (HTML calendar + committee materials)
 - **Email:** Resend (digests, welcome, auth)
 - **Maps:** Mapbox (House/Senate district layers, geocoding)
@@ -138,7 +138,6 @@ Pipeline status (data landing in Supabase). Schedules in `vercel.json` and `.git
 | `GET /api/bills` | Kentucky bills with filtering |
 | `GET /api/bills/browse` | Paginated browse with slim columns (`KY_BILL_BROWSE_SELECT`) |
 | `GET /api/search` | Bill search (FTS-first via `ky_bills_plain_search`) |
-| `GET /api/intelligence` | Top-scored bills (rate-limited to 30 req/min/IP) |
 | `GET /api/roster/active` | Cached active legislator roster (CDN-cacheable) |
 | `GET /api/me/*` | Signed-in user: `follows`, `preferences`, `activity`, `saved-searches`, `digest-history`, `export`, `account`, `welcome-email` |
 | `GET/POST/DELETE /api/bills/[id]/follow` | Bill follow toggle (Bearer token) |
@@ -147,11 +146,13 @@ Pipeline status (data landing in Supabase). Schedules in `vercel.json` and `.git
 | `POST /api/webhooks/resend` | Resend bounce / complaint webhook (Svix-signed) |
 | `GET /api/unsubscribe/[token]` | Unsubscribe (RFC 8058 one-click compatible) |
 
+Public read endpoints `/api/bills*` and `/api/search` allow cross-origin GET.
+
 ## Operations
 
 ### Rate limiting
 
-`/api/intelligence` is limited to **30 req/min/IP** via a shared Postgres token bucket (`ky_rate_limit_buckets`, RPC `ky_rate_limit_consume`, migration `008`). Fail-open: if Supabase is unreachable, the request is allowed and a warning logged.
+Follow toggles and preference writes are rate-limited per user via a shared Postgres token bucket (`ky_rate_limit_buckets`, RPC `ky_rate_limit_consume`, migration `008`). Fail-open: if Supabase is unreachable, the request is allowed and a warning logged.
 
 ### Observability counters
 
@@ -160,7 +161,7 @@ All counters land in `ky_sync_state` (JSONB, date-bucketed) via the `ky_incremen
 | Key | Bucket | Tracks |
 | --- | --- | --- |
 | `legiscan_query_counter` | `YYYY-MM` | LegiScan API calls vs 10k cap (see docs/data-budget.md) |
-| `rate_limit_denies` | `YYYY-MM-DD` | `/api/intelligence` 429s |
+| `rate_limit_denies` | `YYYY-MM-DD` | Rate-limited 429s |
 | `anthropic_cache_hits` / `_misses` | `YYYY-MM-DD` | Anthropic response cache |
 
 These feed `/admin/sync-status` (send `ADMIN_TOKEN` in the `x-admin-token` header).

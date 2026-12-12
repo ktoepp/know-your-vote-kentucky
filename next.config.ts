@@ -147,7 +147,6 @@ const nextConfig: NextConfig = {
          * Report-Only CSP covering current third-party origins:
          *   - Supabase (*.supabase.co)         — data API, auth, storage
          *   - Mapbox (api.mapbox.com, events.mapbox.com) — map tiles & telemetry
-         *   - Anthropic (api.anthropic.com)    — LLM summarization (server-side only, listed defensively)
          *   - Vercel Live / preview toolbar (vercel.live) — iframe + connections in preview only
          * `'unsafe-inline'` / `'unsafe-eval'` are present for Next.js runtime and
          * Mapbox GL's WebGL shader compilation; tightening them is a follow-up
@@ -162,7 +161,7 @@ const nextConfig: NextConfig = {
           "img-src 'self' data: blob: https://*.supabase.co https://api.mapbox.com https://*.tiles.mapbox.com",
           "worker-src 'self' blob:",
           "frame-src 'self' https://vercel.live",
-          "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.mapbox.com https://events.mapbox.com https://api.anthropic.com https://vercel.live",
+          "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.mapbox.com https://events.mapbox.com https://vercel.live",
           "frame-ancestors 'none'",
           "base-uri 'self'",
           "form-action 'self'",
