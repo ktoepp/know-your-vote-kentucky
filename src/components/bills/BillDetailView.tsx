@@ -589,10 +589,12 @@ function HistoryTimeline({
   history,
   votes = [],
   billNumber,
+  heading,
 }: {
   history: LegiScanHistory[];
   votes?: BillVoteRow[];
   billNumber: string;
+  heading: React.ReactNode;
 }) {
   const theme = useTheme();
   const { tooltipsEnabled } = useTooltips();
@@ -634,7 +636,11 @@ function HistoryTimeline({
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+      {/* Heading and sort share one row, matching Bill Text Versions. */}
+      <Box
+        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 2 }}
+      >
+        {heading}
         <ToggleButtonGroup
           size="small"
           value={sortOrder}
@@ -1130,10 +1136,16 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
             {(history.length > 0 || billVotes.length > 0) && (
               <MuiCard sx={{ mb: 3, borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}>
                 <MuiCardContent>
-                  <Box sx={{ mb: 2.5 }}>
-                    <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight}>Legislative History</Typography>
-                  </Box>
-                  <HistoryTimeline history={history} votes={billVotes} billNumber={bill.bill_number} />
+                  <HistoryTimeline
+                    history={history}
+                    votes={billVotes}
+                    billNumber={bill.bill_number}
+                    heading={
+                      <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight}>
+                        Legislative History
+                      </Typography>
+                    }
+                  />
                 </MuiCardContent>
               </MuiCard>
             )}

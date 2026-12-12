@@ -10,6 +10,25 @@ export const LANDING_TOPICS = [
   { label: 'Crime & criminal justice', topic: 'Criminal Justice' },
 ] as const;
 
+/**
+ * Curated keyword searches shown under the topic chips on /bills. These issues are
+ * not classifier topics (KY_TOPICS), so they open /search instead of filtering in
+ * place. Keep the list issue-neutral and balanced; edit freely. Labels are display
+ * text, `q` is the search string.
+ */
+export const POPULAR_SEARCHES = [
+  { label: 'Medicaid', q: 'Medicaid' },
+  { label: "Women's health", q: "women's health" },
+  { label: 'Child care', q: 'child care' },
+  { label: 'Housing', q: 'housing' },
+  { label: 'Data centers', q: 'data centers' },
+  { label: 'Broadband', q: 'broadband' },
+  { label: 'Energy', q: 'energy' },
+  { label: 'Firearms', q: 'firearms' },
+  { label: 'Elections', q: 'elections' },
+  { label: 'Opioids', q: 'opioid' },
+] as const;
+
 export const LANDING_FEATURE_CARDS = [
   {
     title: 'Find your reps',

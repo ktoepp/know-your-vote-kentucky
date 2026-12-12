@@ -308,6 +308,19 @@ export const lightTheme = createTheme({
      * outer hit area. The visible adornment may render shorter but the click
      * region inherits the 44px MuiOutlinedInput-root minHeight.
      */
+    /**
+     * Resting (unshrunk) small outlined labels: MUI positions them for a 40px field;
+     * the 44px touch-target floor above put the placeholder-style label ~2px high.
+     */
+    MuiInputLabel: {
+      styleOverrides: {
+        root: {
+          '&.MuiInputLabel-outlined.MuiInputLabel-sizeSmall:not(.MuiInputLabel-shrink)': {
+            transform: 'translate(14px, 12px) scale(1)',
+          },
+        },
+      },
+    },
     MuiSelect: {
       styleOverrides: {
         select: {

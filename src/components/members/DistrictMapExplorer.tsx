@@ -698,7 +698,9 @@ export default function DistrictMapExplorer() {
           }}
           loading={suggestLoading}
           disabled={!searchEnabled}
-          sx={{ flex: '1 1 260px', maxWidth: 480 }}
+          // In the xs column layout flex-basis applies to height, so '1 1 260px'
+          // made the field 260px tall (blank gap above the Search button on phones).
+          sx={{ flex: { xs: '0 0 auto', sm: '1 1 260px' }, maxWidth: { sm: 480 } }}
           renderInput={(params) => (
             <TextField
               {...params}
