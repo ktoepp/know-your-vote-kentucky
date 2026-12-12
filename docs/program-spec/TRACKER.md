@@ -177,13 +177,13 @@ The amendments from the 2026-10-06 consistency pass are applied in place; no sep
 | WS9-02 | Make the page channel ring the owner's phone, arm the Sentry rules, and check renewals | WS9 | P1 | W0 | Owner | S | WS9-01 | Backlog | todo |
 | WS9-03 | Publish the release calendar, the election freeze and the deploy checklist | WS9 | P1 | W0 | Sonnet | S | none | Core | done (#314) |
 | WS9-06a | Write the LegiScan quota and ban-risk runbook before enforcement | WS9 | P0 | W0 | Opus | S | none | Core | done (#307) |
-| WS9-04 | Start `docs/ops/log.md` and cap the ops docs with a test | WS9 | P1 | W1 | Sonnet | S | WS9-01, WS9-03 | Core | done (#PRNUM) |
+| WS9-04 | Start `docs/ops/log.md` and cap the ops docs with a test | WS9 | P1 | W1 | Sonnet | S | WS9-01, WS9-03 | Core | done (#355) |
 | WS9-05 | Make the `.org` domains redirect with the path intact | WS9 | P2 | W2 | Owner | S | none | Backlog | done (owner 2026-11-23; #327, #330) |
-| WS9-06b | Write one runbook file for LRC, Open States, Supabase and email | WS9 | P1 | W2 | Opus | M | WS9-04 | Core | awaiting-owner (#PRNUM; owner confirms [verify] items in WS9-11a) |
-| WS9-08 | Inventory vendors, list what does not transfer, and define the one monthly check | WS9 | P2 | W2 | Sonnet | S | WS9-04 | Core | awaiting-owner (#PRNUM; owner fills [owner] cells and the calendar reminder) |
+| WS9-06b | Write one runbook file for LRC, Open States, Supabase and email | WS9 | P1 | W2 | Opus | M | WS9-04 | Core | awaiting-owner (#355; owner confirms [verify] items in WS9-11a) |
+| WS9-08 | Inventory vendors, list what does not transfer, and define the one monthly check | WS9 | P2 | W2 | Sonnet | S | WS9-04 | Core | awaiting-owner (#355; owner fills [owner] cells and the calendar reminder) |
 | WS9-11b | Check that the migrations rebuild the production schema | WS9 | P2 | W2 | Opus | S | none | Backlog | todo |
 | WS9-07 | Catalogue every env var by name and purpose, with a one-way drift test | WS9 | P2 | W2 (after WS5-02; target 12-11) | Sonnet | S | WS9-04, WS5-02 (soft: WS5-01b) | Backlog | todo |
-| WS9-10 | Write the 2027 session runbook: go/no-go list, key dates, daily and weekly checks | WS9 | P1 | W2 | Sonnet | S | WS9-03, WS9-06a, WS9-06b, WS9-08 | Core | done (#PRNUM) |
+| WS9-10 | Write the 2027 session runbook: go/no-go list, key dates, daily and weekly checks | WS9 | P1 | W2 | Sonnet | S | WS9-03, WS9-06a, WS9-06b, WS9-08 | Core | done (#355) |
 | WS9-11a | Run the database backup and restore drill | WS9 | P1 | FZ | Owner | M | WS9-06b | Backlog | todo |
 | WS9-12 | Run the session go/no-go and record the result | WS9 | P1 | FZ | Sonnet | S | WS9-10 | Backlog | todo |
 | WS9-13 | Verify the roster after the newly elected members are seated | WS9 | P0 | FZ→W3 (2027-01-02 → 01-08) | Owner | S | WS9-10 | Core | todo |
