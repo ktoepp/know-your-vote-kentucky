@@ -54,6 +54,7 @@ import type {
   KYCommitteeAgendaItemWithMeeting,
   KYCommitteeMeetingBrowse,
 } from '@/types/kentucky';
+import { InlineGap } from '@/components/ui/InlineGap';
 
 const MEETINGS_PAGE_SIZE = 24;
 
@@ -76,8 +77,8 @@ function dayGroupLabel(iso: string, todayIso: string): string {
   const tomorrow = new Date(`${todayIso}T12:00:00Z`);
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   const tomorrowIso = tomorrow.toISOString().slice(0, 10);
-  if (iso === todayIso) return `Today · ${formatted}`;
-  if (iso === tomorrowIso) return `Tomorrow · ${formatted}`;
+  if (iso === todayIso) return `Today: ${formatted}`;
+  if (iso === tomorrowIso) return `Tomorrow: ${formatted}`;
   return formatted;
 }
 
@@ -470,7 +471,7 @@ export function MeetingsBrowse({ initialMeetings }: MeetingsBrowseProps) {
         )}
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-          <CalendarMonth sx={{ fontSize: '1.2rem', color: 'primary.main' }} aria-hidden />
+          <CalendarMonth sx={{ fontSize: '1.25rem', color: 'primary.main' }} aria-hidden />
           <Typography variant="body2" fontWeight={600}>
             {loading
               ? 'Loading…'
@@ -586,7 +587,7 @@ export function MeetingsBrowse({ initialMeetings }: MeetingsBrowseProps) {
           </a>
           {isAgendaMode && (
             <>
-              {' · '}
+              <InlineGap />
               <MuiLink component={Link} href="/meetings">
                 Meeting list
               </MuiLink>

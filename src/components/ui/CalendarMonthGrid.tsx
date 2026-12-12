@@ -175,7 +175,7 @@ export function CalendarMonthGrid({
           <Typography
             component="h2"
             aria-live="polite"
-            sx={{ fontWeight: 700, fontSize: '1.1rem', textAlign: 'center' }}
+            sx={{ fontWeight: 700, fontSize: '1.125rem', textAlign: 'center' }}
           >
             {monthLabel(month)}
           </Typography>

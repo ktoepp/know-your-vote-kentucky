@@ -125,9 +125,11 @@ function navButtonSx(active: boolean): SxProps<Theme> {
     color: active ? 'primary.main' : 'text.primary',
     backgroundColor: active ? 'rgba(0,0,0,0.06)' : 'transparent',
     borderRadius: 1.5,
-    px: 2,
+    px: { lg: 1.5, xl: 2 },
     py: 1,
     textTransform: 'none',
+    // One line at every desktop width ("Find my legislators" used to wrap at ~1280px).
+    whiteSpace: 'nowrap',
     fontSize: '0.9375rem',
     fontWeight: active ? 600 : 500,
     '&:hover': { backgroundColor: 'rgba(0,0,0,0.06)' },
@@ -215,7 +217,7 @@ function CommitteesNavItem({ item }: { item: NavLinkConfig }) {
       >
         <ExpandMoreIcon
           sx={{
-            fontSize: '1.15rem',
+            fontSize: '1.125rem',
             transition: 'transform 0.2s ease',
             transform: open ? 'rotate(180deg)' : 'none',
           }}
@@ -362,14 +364,14 @@ function NavSearch() {
         placeholder="Search bills, members…"
         inputProps={{ 'aria-label': 'Search bills, members, and committees' }}
         sx={{
-          width: { md: 180, lg: 230 },
+          width: { md: 180, lg: 170, xl: 230 },
           '& .MuiOutlinedInput-root': { borderRadius: 2, bgcolor: 'background.paper' },
         }}
         InputProps={{
           endAdornment: (
             <InputAdornment position="end">
               <IconButton type="submit" size="small" edge="end" aria-label="Search" title="Search bills, members, and committees">
-                <SearchIcon sx={{ fontSize: '1.15rem' }} />
+                <SearchIcon sx={{ fontSize: '1.125rem' }} />
               </IconButton>
             </InputAdornment>
           ),

@@ -19,6 +19,7 @@ import { fetchKyActiveLegislatorRosterSlim } from '@/lib/ky-legislator-roster-se
 import { getCivicDataSessionName, KY_BILL_SESSION_OPTIONS } from '@/lib/ky-sessions';
 import { kyBillPath } from '@/lib/ky-bill-slug';
 import { buildPageMetadata } from '@/lib/seo';
+import { InlineGap } from '@/components/ui/InlineGap';
 
 export const revalidate = 300;
 
@@ -173,7 +174,7 @@ export default async function TopicPage({ params }: PageProps) {
           <MuiLink component={NextLink} href="/profile" underline="hover">
             Notification preferences →
           </MuiLink>
-          {' · '}
+          <InlineGap />
           <MuiLink component={NextLink} href="/auth/register" underline="hover">
             Sign up →
           </MuiLink>
@@ -185,13 +186,13 @@ export default async function TopicPage({ params }: PageProps) {
           Related topics:{' '}
           {siblingTags.map((sibling, i) => (
             <Typography key={sibling} variant="body2" component="span">
-              {i > 0 && ' · '}
+              {i > 0 && ', '}
               <MuiLink component={NextLink} href={kyTopicPath(sibling)} underline="hover">
                 {sibling}
               </MuiLink>
             </Typography>
           ))}
-          {' · '}
+          <InlineGap />
           <MuiLink component={NextLink} href="/bills/topics" underline="hover">
             All topics
           </MuiLink>

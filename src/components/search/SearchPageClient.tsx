@@ -58,6 +58,7 @@ import { PAGE_SIZE_CHOICES, toPageSizeChoice, usePersistedPageSize } from '@/lib
 import { useKyBillCommittees } from '@/lib/use-ky-bill-committees';
 import { useKySearchSuggestionSubjects } from '@/lib/use-ky-search-suggestion-subjects';
 import { useFollowedBillsAndTopics } from '@/lib/use-followed-bills-topics';
+import { InlineGap } from '@/components/ui/InlineGap';
 
 /** Enough merged hits for several pages at 25/50/100; search runs multiple parallel `ilike` legs. */
 const SEARCH_FETCH_LIMIT = 500;
@@ -117,7 +118,9 @@ function memberSubtitle(member: KyMemberSearchResult): string {
   const role = member.chamber === 'house' ? 'Representative' : member.chamber === 'senate' ? 'Senator' : '';
   const district = member.district ? `District ${member.district}` : '';
   const party = formatPartyLetterAbbrev(member.party);
-  return [role, district, party].filter(Boolean).join(' · ');
+  // Same comma style as member/sponsor cards: "Representative, District 14 (R)".
+  const line = [role, district].filter(Boolean).join(', ');
+  return party ? `${line}${line ? ' ' : ''}(${party})` : line;
 }
 
 /** Compact member result card — mirrors the bill/committee card footprint in the grid. */
@@ -836,7 +839,7 @@ export function SearchPageClient({ legislatorRoster }: SearchPageClientProps) {
                 {(category === 'all' || category === 'bills') && (showAllSessions ? ' across all sessions' : ` in the ${effectiveSession}`)}
                 {(category === 'all' || category === 'bills') && !showAllSessions && (
                   <>
-                    {' · '}
+                    <InlineGap />
                     <MuiLink
                       component="button"
                       type="button"
@@ -847,7 +850,7 @@ export function SearchPageClient({ legislatorRoster }: SearchPageClientProps) {
                     </MuiLink>
                   </>
                 )}
-                {' · '}
+                <InlineGap />
                 Also search{' '}
                 <MuiLink component={Link} href={`/meetings?q=${encodeURIComponent(query.trim())}`} fontWeight={600}>
                   committee agendas

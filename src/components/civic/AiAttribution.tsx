@@ -1,5 +1,7 @@
 'use client';
 
+import { CHIP } from '@/lib/ui-tokens';
+
 import { KYVKY_CONTACT_EMAIL } from '@/lib/kyvky-contact';
 import React from 'react';
 import { Box, Chip, Link, Typography } from '@mui/material';
@@ -11,6 +13,7 @@ import {
   stripAudienceClause,
   type AiSummaryBasis,
 } from '@/lib/ai-summary-basis';
+import { InlineGap } from '@/components/ui/InlineGap';
 
 /**
  * Inline label + body for AI-generated summaries on list cards and tooltips.
@@ -119,7 +122,7 @@ export function AiGeneratedBlock({
         <Typography variant="subtitle1" fontWeight={700}>
           {title}
         </Typography>
-        {beta && <Chip label="Beta" size="small" color="warning" variant="outlined" sx={{ fontWeight: 600 }} />}
+        {beta && <Chip label="Beta" size="small" color="warning" variant="outlined" sx={CHIP.compact} />}
       </Box>
       {showChangedCaveat && (
         <Typography variant="body2" sx={{ mb: 1 }}>
@@ -145,7 +148,7 @@ export function AiGeneratedBlock({
               {officialLabel}
             </Link>
           )}
-          {officialHref && feedbackHref && <Box component="span" sx={{ mx: 1, color: 'text.disabled' }}>·</Box>}
+          {officialHref && feedbackHref && <InlineGap />}
           {feedbackHref && (
             <Link href={feedbackHref} underline="hover">
               Report a problem with the summary

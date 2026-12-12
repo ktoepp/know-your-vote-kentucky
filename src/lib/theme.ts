@@ -204,6 +204,18 @@ export const lightTheme = createTheme({
         }),
       },
     },
+    /**
+     * Even card padding: MUI's default is 16px on top/sides but 24px under the
+     * last child, which reads as a lopsided gap at the bottom of every card.
+     */
+    MuiCardContent: {
+      styleOverrides: {
+        root: {
+          padding: 20,
+          '&:last-child': { paddingBottom: 20 },
+        },
+      },
+    },
     MuiPaper: {
       styleOverrides: {
         root: (props: any) => ({
@@ -241,6 +253,9 @@ export const lightTheme = createTheme({
         },
         label: { color: 'inherit' },
         labelSmall: { paddingLeft: 14, paddingRight: 14 },
+        // Leading icons (status gavel/check, search magnifier): MUI's 4-5px inset was
+        // sized for its 24-32px chips and crowded the rounded edge at our 36px height.
+        icon: { marginLeft: 10, marginRight: -4 },
         /**
          * Default outlined chip: slate border, primary text. Non-default color
          * (success/error/warning/info) yields to MUI's built-in outlinedSuccess
@@ -308,11 +323,29 @@ export const lightTheme = createTheme({
      * outer hit area. The visible adornment may render shorter but the click
      * region inherits the 44px MuiOutlinedInput-root minHeight.
      */
+    /**
+     * Resting (unshrunk) small outlined labels: MUI positions them for a 40px field;
+     * the 44px touch-target floor above put the placeholder-style label ~2px high.
+     */
+    MuiInputLabel: {
+      styleOverrides: {
+        root: {
+          '&.MuiInputLabel-outlined.MuiInputLabel-sizeSmall:not(.MuiInputLabel-shrink)': {
+            transform: 'translate(14px, 12px) scale(1)',
+          },
+        },
+      },
+    },
     MuiSelect: {
       styleOverrides: {
         select: {
           minHeight: '44px !important',
           boxSizing: 'border-box',
+          // Center the one-line value in the 44px box. MUI's 8.5px/16.5px vertical
+          // padding assumes its own ~40/56px height, so with the 44px floor the text
+          // sat ~15px high. Padding (not flex) keeps the ellipsis on long values.
+          paddingTop: 'calc((44px - 1.4375em) / 2)',
+          paddingBottom: 'calc((44px - 1.4375em) / 2)',
         },
       },
     },

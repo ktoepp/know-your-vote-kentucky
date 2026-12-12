@@ -193,7 +193,12 @@ export function KentuckyDistrictLocatorMap({
         <Skeleton variant="rectangular" sx={{ width: '100%', aspectRatio: '1000 / 460', height: 'auto' }} />
       )}
       {showCaption && (
-        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', px: 1.5, pb: 1 }}>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          // Unframed (inside a card): line the caption up with the map's own 8px inset.
+          sx={{ display: 'block', px: bordered ? 1.5 : 1, pb: 1 }}
+        >
           {districtLabel}. Select to explore the district map.
         </Typography>
       )}

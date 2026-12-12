@@ -13,7 +13,7 @@ export interface LegislatorIdentityBlockProps {
   roleTitle?: string | null;
   /** House District 26 — second line below roleTitle. */
   districtLine?: string | null;
-  /** Representative · House District 26 — single-line fallback when roleTitle/districtLine omitted. */
+  /** Representative, House District 26 — single-line fallback when roleTitle/districtLine omitted. */
   roleLine?: string | null;
   avatar: {
     src?: string;

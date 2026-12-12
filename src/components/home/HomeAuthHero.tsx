@@ -10,8 +10,8 @@ import { useUser } from '@/app/lib/UserContext';
  *
  * Isolating the branch here keeps `HomePageContent` a server component, which
  * means `LandingTopics` / `LandingHeroReturning` (server components themselves)
- * no longer get pulled into the client bundle, and `LandingFeatures` /
- * `LandingMapSection` hydrate as independent islands instead of one big tree.
+ * no longer get pulled into the client bundle, and `LandingMapSection` hydrates
+ * as an independent island instead of one big tree.
  */
 export function HomeAuthHero({
   marketingHero,

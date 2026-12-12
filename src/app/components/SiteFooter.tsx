@@ -51,7 +51,6 @@ const footerLegalLinks = [
   { href: '/privacy', label: 'Privacy' },
   { href: '/terms', label: 'Terms' },
   { href: '/licenses', label: 'Licenses' },
-  { href: '/design-system', label: 'Design system' },
 ];
 
 export default function SiteFooter() {
@@ -134,7 +133,7 @@ export default function SiteFooter() {
                   sx={{
                     color: 'text.tertiary',
                     fontWeight: 700,
-                    fontSize: '0.6875rem',
+                    fontSize: '0.75rem',
                     letterSpacing: '0.08em',
                     lineHeight: 1,
                   }}
@@ -171,13 +170,13 @@ export default function SiteFooter() {
             display: 'flex',
             flexWrap: 'wrap',
             alignItems: 'center',
-            gap: { xs: 0.5, sm: 1 },
+            columnGap: 2.5,
+            rowGap: 0.5,
           }}
         >
           <Typography variant="caption" color="text.secondary">
             © {year ?? ''} Know Your Vote Kentucky
           </Typography>
-          <Typography variant="caption" color="text.disabled" aria-hidden>·</Typography>
           <Typography variant="caption" color="text.secondary">
             A product of{' '}
             <MuiLink
@@ -194,14 +193,12 @@ export default function SiteFooter() {
               The Eighth Dimension, LLC
             </MuiLink>
           </Typography>
-          <Typography variant="caption" color="text.disabled" aria-hidden>·</Typography>
           <Typography variant="caption" color="text.secondary">
             v{APP_VERSION}
           </Typography>
           {footerLegalLinks.map(({ href, label }) => (
             <React.Fragment key={href}>
-              <Typography variant="caption" color="text.disabled" aria-hidden>·</Typography>
-              <MuiLink
+                  <MuiLink
                 component={Link}
                 href={href}
                 underline="always"

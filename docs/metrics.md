@@ -4,7 +4,7 @@ One written definition per KPI, one exclusion rule set, one runnable query per K
 
 ## Definitions
 
-Decision KPIs get ledger columns. Context KPIs have a query and are run on demand. "After exclusions" means E-test, E-auth-bot and E-internal below.
+Decision KPIs get ledger columns. Context KPIs have a query and are run on demand. "After exclusions" means E-test, E-auth-bot, E-scraper and E-internal below.
 
 | ID | KPI | Tag | Definition (unit, period) | Query |
 |---|---|---|---|---|
@@ -22,10 +22,11 @@ Decision KPIs get ledger columns. Context KPIs have a query and are run on deman
 
 ## Exclusions
 
-Every PostHog query applies all three. In the queries below, `{FROM}` / `{TO}` mark the period literals to edit together.
+Every PostHog query applies all four. In the queries below, `{FROM}` / `{TO}` mark the period literals to edit together.
 
 - **E-test (project test-account filter).** Cohort 339637 "Internal / Test users" (`not_in`) plus `$current_url` not containing `vercel.app`, as set in project settings with `test_account_filters_default_checked: true` (read 2026-11-05). The cohort is: person property `$internal_or_test_user = true`, OR viewed a page whose URL contains `vercel.app` in the last 30 days. HogQL: `person_id NOT IN COHORT 339637` (syntax confirmed by running it, 2026-11-05) and `NOT (coalesce(properties.$current_url, '') ILIKE '%vercel.app%')`. Typed PostHog queries use `filterTestAccounts: true`.
 - **E-auth-bot.** Exclude any person whose `$pageview`s **in the query's period** are all on paths starting `/auth/`, number at most 2, and all have `$referring_domain = '$direct'`. Evidence (T6): about 205 such persons on 2026-09-01 → 10-06, each with one pageview on `/auth/login`, almost all Chrome, mostly Linux from cloud regions. On 2026-11-05 this rule removed 223 persons in Jun–Sep (211 of them in September). `posthog-js` already drops `navigator.webdriver` and known bot user agents client-side.
+- **E-scraper.** Exclude any person whose `$pageview`s **in the query's period** all have `$geoip_country_code` in (`CN`, `SG`, `HK`), number at most 2, and all have `$referring_domain = '$direct'`. Evidence (2026-12-12): in the ISO weeks of 2026-11-16 and 2026-11-30, 6,326 such persons over 2026-09-13 → 12-13 (nearly all in those two weeks), each with one pageview, almost all desktop Chrome on Windows or macOS, mostly on `/bills/*`. PostHog's user-agent bot detection (`isLikelyBot`) does not flag them. Queries with the Kentucky or US condition (KPI-1 and the KPIs built on it) already exclude them; KPI-2 and any query without a country condition must add the block below. Vercel spend in those weeks stayed within the normal range, so the site does not block this traffic.
 - **E-internal.** n/a (pre-WS7-02b). Once WS7-02b merges, exclude persons or events carrying its internal marker here and in every query.
 
 ## Queries
@@ -35,6 +36,14 @@ Shared E-auth-bot block (paste into each query where marked; keep its dates equa
   AND person_id NOT IN (SELECT person_id FROM events        -- E-auth-bot
       WHERE event = '$pageview' AND timestamp >= {FROM} AND timestamp < {TO}
       GROUP BY person_id HAVING countIf(NOT (properties.$pathname LIKE '/auth/%')) = 0
+         AND count() <= 2 AND countIf(coalesce(properties.$referring_domain, '') != '$direct') = 0)
+```
+
+Shared E-scraper block (paste into queries without a Kentucky or US condition; keep its dates equal to the period):
+```sql
+  AND person_id NOT IN (SELECT person_id FROM events        -- E-scraper
+      WHERE event = '$pageview' AND timestamp >= {FROM} AND timestamp < {TO}
+      GROUP BY person_id HAVING countIf(coalesce(properties.$geoip_country_code, '') NOT IN ('CN', 'SG', 'HK')) = 0
          AND count() <= 2 AND countIf(coalesce(properties.$referring_domain, '') != '$direct') = 0)
 ```
 
@@ -55,7 +64,7 @@ WHERE event = '$pageview'
 Weekly median: run `kpi-1` once per ISO week whose Monday falls in the month and take the median.
 
 ### KPI-2
-`kpi-2`: the `kpi-1` query with the line `AND properties.$geoip_country_code = 'US' AND properties.$geoip_subdivision_1_code = 'KY'` removed. Same exclusions.
+`kpi-2`: the `kpi-1` query with the line `AND properties.$geoip_country_code = 'US' AND properties.$geoip_subdivision_1_code = 'KY'` removed, plus the E-scraper block. Same exclusions otherwise.
 
 ### KPI-3
 
@@ -255,7 +264,7 @@ Thresholds and verdict rules live only in docs/evaluation/README.md (WS8-08). Th
 
 Owner: WS7 (WS7-08). Values are filled by WS7-12 (monthly rows) and WS7-13 (2027 session measured values). Data-cost measurement (LegiScan, LRC, Anthropic) is defined by WS4-15 (load rehearsal) and WS4-16 (`docs/data-cost-per-state.md`) and is not repeated here.
 
-**Period.** 2027-01-05 → 2027-03-30. Weekly metrics use the 13 ISO weeks whose Mondays run from 2027-01-04 to 2027-03-29, so PostHog queries use `{FROM}` = `2027-01-04` and `{TO}` = `2027-04-05`. Every PostHog number applies E-test, E-auth-bot and E-internal exactly as written in Exclusions, with E-auth-bot evaluated over the query's own period. KPI definitions are those in Definitions as of 2027-01-05; any change is an amendment below.
+**Period.** 2027-01-05 → 2027-03-30. Weekly metrics use the 13 ISO weeks whose Mondays run from 2027-01-04 to 2027-03-29, so PostHog queries use `{FROM}` = `2027-01-04` and `{TO}` = `2027-04-05`. Every PostHog number applies E-test, E-auth-bot, E-scraper and E-internal exactly as written in Exclusions, with E-auth-bot and E-scraper evaluated over the query's own period. KPI definitions are those in Definitions as of 2027-01-05; any change is an amendment below.
 
 **Metric map.** One row per WS8-08 metric. Backlog owners are marked; if one has not reported by 2027-04-15, WS7-13 records that input as `not measured`.
 
