@@ -75,7 +75,7 @@ export const LEGISLATOR_FIELD_LABEL_SX = {
   textTransform: 'uppercase',
   letterSpacing: '0.05em',
   fontWeight: 600,
-  fontSize: '0.7rem',
+  fontSize: '0.75rem',
   mb: 0.5,
 } as const;
 
@@ -107,9 +107,17 @@ export const LEGISLATOR_EXTERNAL_LINK = {
     textTransform: 'none',
     fontSize: '0.8125rem',
     minHeight: 32,
-    '&:hover': { bgcolor: 'action.hover' },
+    py: 0.5,
+    // Text-link style with no horizontal padding, so the first link lines up with
+    // the email/name text above it instead of sitting indented by the button inset.
+    px: 0,
+    minWidth: 0,
+    '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' },
+    // Same 6px text-to-icon gap as CopyableEmail.
+    '& .MuiButton-endIcon': { ml: '6px', mr: 0 },
   },
-  iconSx: { fontSize: '0.9rem', opacity: 0.65 },
+  /** Shared with CopyableEmail's copy icon so card icons match in size and tone. */
+  iconSx: { fontSize: 16, color: 'text.secondary', opacity: 0.75 },
 } as const;
 
 /** Slightly larger than body text — use for MuiLink defaults and prominent text links */
@@ -140,12 +148,18 @@ export const CHIP = {
     height: 36,
     '& .MuiChip-label': { px: 1.75 },
   },
-  /** Compact badge (sponsor role, governor, inline status) — 0.7rem / 700, 22px tall */
+  /** Compact badge (sponsor role, governor, inline status, Beta) — 0.75rem / 700, 24px tall */
   compact: {
-    fontSize: '0.7rem',
-    height: 22,
+    fontSize: '0.75rem',
+    height: 24,
     fontWeight: 700,
-    '& .MuiChip-label': { px: 0.9 },
+    // The theme sizes every size="small" chip at 36px with a two-class selector, which
+    // silently beat this token. Repeat the size at the same specificity so badges
+    // really render at 24px.
+    '&.MuiChip-sizeSmall': { height: 24, fontSize: '0.75rem' },
+    '& .MuiChip-label': { px: 1 },
+    // 24px badge: keep the leading icon tight (theme default inset is for 36px chips).
+    '& .MuiChip-icon': { ml: 0.5, mr: -0.25, fontSize: '0.875rem' },
   },
   /** Additional slot for chips that carry a leading avatar */
   avatar: {

@@ -12,7 +12,7 @@ const SIZE_PROPS: Record<
   { variant: TypographyProps['variant']; component: React.ElementType; fontWeight: number; fontSize?: string }
 > = {
   detail: { variant: 'h2', component: 'p', fontWeight: 700 },
-  card: { variant: 'h4', component: 'p', fontWeight: 700, fontSize: '1.35rem' },
+  card: { variant: 'h4', component: 'p', fontWeight: 700, fontSize: '1.375rem' },
   compact: { variant: 'subtitle2', component: 'span', fontWeight: 700 },
   inline: { variant: 'body2', component: 'span', fontWeight: 700 },
 };

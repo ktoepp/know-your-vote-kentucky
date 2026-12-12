@@ -126,7 +126,7 @@ export function BillStatusMetaChip({ bill, statusOverride, variant = 'card' }: B
       tone={tone}
       variant="outlined"
       size="medium"
-      sx={variant === 'detail' ? { fontSize: '0.9rem', '& .MuiChip-label': { px: 1.25 } } : undefined}
+      sx={variant === 'detail' ? { fontSize: '0.875rem', '& .MuiChip-label': { px: 1.25 } } : undefined}
     />
   );
 

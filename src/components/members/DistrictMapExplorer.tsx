@@ -698,7 +698,9 @@ export default function DistrictMapExplorer() {
           }}
           loading={suggestLoading}
           disabled={!searchEnabled}
-          sx={{ flex: '1 1 260px', maxWidth: 480 }}
+          // In the xs column layout flex-basis applies to height, so '1 1 260px'
+          // made the field 260px tall (blank gap above the Search button on phones).
+          sx={{ flex: { xs: '0 0 auto', sm: '1 1 260px' }, maxWidth: { sm: 480 } }}
           renderInput={(params) => (
             <TextField
               {...params}
@@ -857,7 +859,7 @@ export default function DistrictMapExplorer() {
               borderColor: 'divider',
             }}
           >
-            Basemap © Mapbox © OpenStreetMap and other contributors · District boundaries U.S. Census (2022) · Outside
+            Basemap © Mapbox © OpenStreetMap and other contributors. District boundaries U.S. Census (2022). Outside
             Kentucky is covered using a state outline mask (Census).
           </Typography>
         </Paper>
@@ -912,13 +914,13 @@ export default function DistrictMapExplorer() {
                 {selectedHouseName && (
                   <Typography variant="body2">
                     <Box component="span" sx={{ fontWeight: 700 }}>House</Box>
-                    {' · District '}{selectedHouseName}
+                    {' District '}{selectedHouseName}
                   </Typography>
                 )}
                 {selectedSenateName && (
                   <Typography variant="body2">
                     <Box component="span" sx={{ fontWeight: 700 }}>Senate</Box>
-                    {' · District '}{selectedSenateName}
+                    {' District '}{selectedSenateName}
                   </Typography>
                 )}
               </Stack>

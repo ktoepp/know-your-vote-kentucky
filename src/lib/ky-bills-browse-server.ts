@@ -20,10 +20,15 @@ export type KyBillsBrowseChamberFilter = '' | 'house' | 'senate' | 'joint';
 export const KY_BILL_BROWSE_SELECT =
   'id,bill_number,title,status,last_action,last_action_date,introduced_date,session,chamber,sponsors,topics,legiscan_id,committee_name,openstates_id,official_short_titles';
 
-// PostgREST caps responses at ~1000 rows by default, so the in-memory path can never
-// actually receive more than that. Keep the cap aligned with reality so the `capped`
-// flag (rows.length >= cap) is honest and the UI shows the "more may match" caveat.
-const IN_MEMORY_FILTER_CAP = 1000;
+// PostgREST caps every response at 1000 rows (`max_rows`), so a single `.limit()`
+// above that silently returns 1000. The in-memory path (status filter, non-default
+// sort, joint chip, follows) therefore pages in POSTGREST_MAX_ROWS chunks up to
+// IN_MEMORY_FILTER_CAP. One Regular Session carries 1,200-1,750 bills, so a
+// 1,000-row ceiling dropped a session's oldest bills from status filters (e.g.
+// SB172 2026RS, signed Feb 19, was missing from "Signed"). The cap still bounds
+// the unscoped all-sessions case; `capped` stays honest when it is hit.
+const POSTGREST_MAX_ROWS = 1000;
+const IN_MEMORY_FILTER_CAP = 4000;
 // Bound the browse-count query the same way. An exact head-count on the full
 // ky_bills table drives a Seq Scan over the whole heap (~4.2 s cold, past the 3 s
 // anon statement_timeout — TASKS.md defect 4). Fetching up to CAP+1 ids stops at
@@ -198,21 +203,35 @@ async function fetchChamberScopedRows(
   limit: number,
 ): Promise<{ rows: KYBill[]; capped: boolean }> {
   const chamber = effectiveChamber(query.chamberMode, query.chamberFilter);
-  let q = supabase
-    .from('ky_bills')
-    .select(KY_BILL_BROWSE_SELECT)
-    .order('session', { ascending: false })
-    .order('last_action_date', { ascending: false, nullsFirst: false });
-  q = applyChamberToQuery(q, chamber);
-  if (query.topicFilter) {
-    q = q.contains('topics', [query.topicFilter]);
+  // A PostgREST builder is mutated by `.range()`, so build a fresh one per page.
+  const buildQuery = () => {
+    let q = supabase
+      .from('ky_bills')
+      .select(KY_BILL_BROWSE_SELECT)
+      .order('session', { ascending: false })
+      .order('last_action_date', { ascending: false, nullsFirst: false })
+      // Tie-break on id so consecutive range pages neither skip nor repeat rows.
+      .order('id', { ascending: true });
+    q = applyChamberToQuery(q, chamber);
+    if (query.topicFilter) {
+      q = q.contains('topics', [query.topicFilter]);
+    }
+    if (query.sessionFilter) {
+      q = eqBillSession(q, query.sessionFilter);
+    }
+    return q;
+  };
+  const rows: KYBill[] = [];
+  // Sequential pages: a single session (the common case) needs two requests at most,
+  // and a short page ends the loop without querying deeper offsets.
+  for (let from = 0; from < limit; from += POSTGREST_MAX_ROWS) {
+    const to = Math.min(limit, from + POSTGREST_MAX_ROWS) - 1;
+    const { data, error } = await buildQuery().range(from, to);
+    if (error) throwBrowseQueryError(error, query, 'chamber-scoped');
+    const chunk = (data ?? []) as KYBill[];
+    rows.push(...chunk);
+    if (chunk.length < to - from + 1) break;
   }
-  if (query.sessionFilter) {
-    q = eqBillSession(q, query.sessionFilter);
-  }
-  const { data, error } = await q.limit(limit);
-  if (error) throwBrowseQueryError(error, query, 'chamber-scoped');
-  const rows = (data ?? []) as KYBill[];
   return { rows, capped: rows.length >= limit };
 }
 
@@ -282,7 +301,9 @@ async function fetchKyBillsBrowsePageUncached(query: KyBillsBrowseQuery): Promis
     };
   }
   const countedIds = (countRes.data ?? []) as { id: string }[];
-  const capped = countedIds.length > BROWSE_COUNT_CAP;
+  // `>=`, not `>`: PostgREST's 1000-row max_rows truncates `.limit(CAP + 1)` to
+  // exactly CAP rows, so `> CAP` never fired and the page read "1,000 bills".
+  const capped = countedIds.length >= BROWSE_COUNT_CAP;
   const total = capped ? BROWSE_COUNT_CAP : countedIds.length;
   return {
     bills,

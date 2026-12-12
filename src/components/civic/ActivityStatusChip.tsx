@@ -26,9 +26,9 @@ export function ActivityStatusChip({
       variant="outlined"
       icon={
         tone === 'success' ? (
-          <Check sx={{ fontSize: '0.95rem !important' }} />
+          <Check sx={{ fontSize: '0.9375rem !important' }} />
         ) : tone === 'error' ? (
-          <Cancel sx={{ fontSize: '0.95rem !important' }} />
+          <Cancel sx={{ fontSize: '0.9375rem !important' }} />
         ) : undefined
       }
       sx={{

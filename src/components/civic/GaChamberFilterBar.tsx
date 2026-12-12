@@ -19,8 +19,10 @@ export const CHAMBER_TOGGLE_GROUP_SX: SxProps<Theme> = {
     borderColor: 'divider',
     borderRadius: '999px !important',
     px: 1.75,
-    py: 0.5,
-    minHeight: { xs: 44, sm: 'auto' },
+    py: 0,
+    // Match the 44px MuiOutlinedInput / MuiButton height so the toggles line up
+    // with the Party select and search field that sit beside them.
+    height: 44,
     bgcolor: 'background.paper',
     color: 'text.secondary',
     textTransform: 'none',

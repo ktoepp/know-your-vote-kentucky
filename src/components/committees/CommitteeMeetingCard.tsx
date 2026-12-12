@@ -94,7 +94,7 @@ export function CommitteeMeetingCard({
       body={
         <>
           {!hideCommitteeName && committee && (
-            <Typography variant="h6" component="p" fontWeight={700} gutterBottom sx={{ fontSize: '1.05rem' }}>
+            <Typography variant="h6" component="p" fontWeight={700} gutterBottom sx={{ fontSize: '1rem' }}>
               {committeeName}
             </Typography>
           )}
@@ -134,7 +134,7 @@ export function CommitteeMeetingCard({
                   textTransform: 'uppercase',
                   letterSpacing: '0.05em',
                   fontWeight: 600,
-                  fontSize: '0.7rem',
+                  fontSize: '0.75rem',
                 }}
               >
                 Agenda preview
@@ -158,7 +158,7 @@ export function CommitteeMeetingCard({
       }
       footer={
         committeeHref ? (
-          <Typography variant="body2" color="primary.main" fontWeight={600} sx={{ fontSize: '0.95rem' }}>
+          <Typography variant="body2" color="primary.main" fontWeight={600} sx={{ fontSize: '0.9375rem' }}>
             View meeting details
           </Typography>
         ) : (

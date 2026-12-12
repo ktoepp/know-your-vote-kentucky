@@ -144,8 +144,10 @@ export const MemberCard = React.memo(function MemberCard({
 
   const body = (
     <>
-      <Divider sx={{ mt: -0.5, mb: 1.75 }} />
-      <Stack spacing={1.75}>
+      {/* Tight rhythm: the email row is already 44px tall (copy button touch target),
+          so extra Stack/Divider spacing read as empty bands between sections. */}
+      <Divider sx={{ mt: -0.5, mb: 0.75 }} />
+      <Stack spacing={0.75}>
           {leg.email && (
             <Box
               sx={{
@@ -276,10 +278,10 @@ export const MemberCard = React.memo(function MemberCard({
         <Box
           sx={{
             display: 'flex',
-            gap: 0.25,
+            columnGap: 2.5,
             flexWrap: 'wrap',
             alignItems: 'center',
-            mt: 1.25,
+            mt: 0.25,
             pointerEvents: pointerPassthrough ? 'auto' : undefined,
           }}
         >
@@ -308,7 +310,7 @@ export const MemberCard = React.memo(function MemberCard({
           {governor && (
             <LegislatorExternalLinkButton
               href={KENTUCKY_GOVERNOR_OFFICE_URL}
-              startIcon={<Public sx={{ fontSize: '0.95rem', opacity: 0.75 }} aria-hidden />}
+              startIcon={<Public sx={{ fontSize: '0.9375rem', opacity: 0.75 }} aria-hidden />}
               sx={{ color: 'success.main' }}
             >
               Governor office

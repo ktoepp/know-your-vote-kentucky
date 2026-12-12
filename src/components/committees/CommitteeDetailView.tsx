@@ -126,6 +126,7 @@ import { FollowCommitteeButton } from '@/components/committees/FollowCommitteeBu
 import type { CommitteeMemberDisplay } from '@/lib/ky-committee-members';
 import type { KYCommitteeMaterial } from '@/lib/ky-committee-data';
 import { classifyTopics } from '@/lib/ky-topic-classifier';
+import { InlineGap } from '@/components/ui/InlineGap';
 
 export interface CommitteeDetailViewProps {
   committee: KYCommittee;
@@ -521,7 +522,7 @@ export function CommitteeDetailView({
 
         <Typography variant="body2" color="text.secondary" sx={{ mt: 4 }}>
           <Link href="/meetings">Browse all committee meetings</Link>
-          {' · '}
+          <InlineGap />
           <Link href="/legislature/resources">Frankfort resources</Link>
         </Typography>
 
