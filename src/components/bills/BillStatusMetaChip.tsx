@@ -11,7 +11,6 @@ import {
   billStatusToTooltipKey,
   classifyKyBillBrowseBucket,
   effectiveKyBillDisplayStatus,
-  formatBillLabelText,
   isActivePendingBillStatus,
   isSignedByGovernorBillStatus,
 } from '@/lib/bill-display';
@@ -117,7 +116,7 @@ export function BillStatusMetaChip({ bill, statusOverride, variant = 'card' }: B
       : rawStatus;
 
   const { tone, icon } = statusVisual(status, billForBucket);
-  const label = isSignedByGovernorBillStatus(status) ? billStatusChipLabel(status) : formatBillLabelText(status);
+  const label = billStatusChipLabel(status);
 
   const chip = (
     <MetaChip

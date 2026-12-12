@@ -31,7 +31,7 @@ The amendments from the 2026-10-06 consistency pass are applied in place; no sep
 | WS1-09 | Convert the bill-status regression script into unit tests | WS1 | P1 | W2 (target merge 2026-11-20) | Sonnet | S | none | Backlog | todo |
 | WS1-10 | Test status buckets and the progress meter end to end | WS1 | P1 | W2 (target merge 2026-11-20) | Sonnet | M | WS1-09 | Backlog | todo |
 | WS1-11 | Extract and pin the AI summary input hash | WS1 | P1 | W1 (target merge 2026-10-30) | Sonnet | S | none | Backlog | todo |
-| WS1-12 | Test that every outbound email carries the postal address and unsubscribe link | WS1 | P1 | W2 (target merge 2026-11-20) | Sonnet | S | none | Backlog | todo |
+| WS1-12 | Test that every outbound email carries the postal address and unsubscribe link | WS1 | P1 | W2 (target merge 2026-11-20) | Sonnet | S | none | Backlog | review (#357) |
 | WS1-13 | Caption the digest progress meter with the newest event | WS1 | P2 | W2 | Sonnet | S | none (merge after WS7-07b if WS7-07b is open) | Backlog | todo |
 | WS1-15 | Pin district lookup against the committed boundaries | WS1 | P1 | W0 (target merge 2026-10-20) | Sonnet | S | none | Backlog | todo |
 | WS2-01 | Patch Next.js 15 and clear production dependency advisories | WS2 | P0 | W0 | Sonnet | S | none (prefer after WS1-04) | Core | done (#294) |

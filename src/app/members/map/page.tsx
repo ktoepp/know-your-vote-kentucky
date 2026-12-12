@@ -1,4 +1,4 @@
-import NextLink from '@/components/ClientNextLink';
+import NextLink from '@/components/RouteAwareLink';
 import { preload } from 'react-dom';
 import { Box, Container, Link as MuiLink, Typography } from '@mui/material';
 import { DistrictMapExplorerIsland } from '@/components/members/DistrictMapExplorerIsland';

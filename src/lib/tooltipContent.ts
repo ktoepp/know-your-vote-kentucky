@@ -217,8 +217,8 @@ export const governmentTooltips: Record<string, TooltipContent> = {
 
   chaptered: {
     category: 'bill_status_and_stages',
-    title: "Chaptered",
-    content: "The bill has a chapter number in the Acts of the Kentucky General Assembly (session law). The LRC then adds the changes to the Kentucky Revised Statutes (KRS)."
+    title: "Became Law",
+    content: "The bill became law and has a chapter number in the Acts of the Kentucky General Assembly (session law). The official record calls this \"chaptered.\" The LRC then adds the changes to the Kentucky Revised Statutes (KRS)."
   },
 
   vetoed: {
