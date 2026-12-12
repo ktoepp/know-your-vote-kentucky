@@ -19,6 +19,7 @@ import {
   Tooltip as MuiTooltip,
   ToggleButton,
   ToggleButtonGroup,
+  Stack,
 } from '@mui/material';
 import {
   ArrowBack,
@@ -382,10 +383,14 @@ function SponsorCard({
         position: 'relative',
         height: '100%',
         cursor: 'pointer',
+        // Flat row inside the section card (no nested border): hover tints the row
+        // instead of lifting a second card surface.
+        // Bleed 12px past the section padding so the row's own 12px inset keeps text
+        // aligned with the section heading. (Stack resets child margins, so no mx.)
+        left: -12,
+        width: 'calc(100% + 24px)',
         '&:hover .member-card-surface': {
-          boxShadow: theme.palette.mode === 'dark' ? CARD.hoverBoxShadowDark : CARD.hoverBoxShadow,
-          transform: CARD.hoverTransform,
-          borderColor: theme.palette.primary.main,
+          bgcolor: 'action.hover',
         },
         '&:has(.member-card-stretch-link:focus-visible) .member-card-surface': FOCUS_RING,
       }}
@@ -412,12 +417,13 @@ function SponsorCard({
           zIndex: 2,
           pointerEvents: 'none',
           borderRadius: 2,
-          border: `1px solid ${theme.palette.divider}`,
+          border: 'none',
+          bgcolor: 'transparent',
           height: '100%',
-          transition: CARD.hoverTransition,
+          transition: 'background-color 0.15s ease',
         }}
       >
-        <MuiCardContent>
+        <MuiCardContent sx={{ px: 1.5, py: 1, '&:last-child': { pb: 1 } }}>
           <LegislatorIdentityBlock
             name={<MemberName member={sponsor} variant="primary" />}
             nameComponent="h3"
@@ -433,7 +439,7 @@ function SponsorCard({
           />
 
           {sponsor.bio?.social?.email && (
-            <Box sx={{ mt: 1.5, pointerEvents: 'auto' }}>
+            <Box sx={{ mt: 1, pointerEvents: 'auto' }}>
               <CopyableEmail email={sponsor.bio.social.email} />
             </Box>
           )}
@@ -443,7 +449,6 @@ function SponsorCard({
               sx={{
                 display: 'flex',
                 columnGap: 2.5,
-                mt: 0.5,
                 flexWrap: 'wrap',
                 alignItems: 'center',
                 pointerEvents: 'auto',
@@ -1158,10 +1163,10 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
             {primarySponsors.length > 0 && (
               <MuiCard sx={{ mb: 3, borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}>
                 <MuiCardContent>
-                <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight} sx={{ mb: 1.5 }}>
+                <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight} sx={{ mb: 0.5 }}>
                   {primarySponsors.length === 1 ? 'Primary Sponsor' : 'Primary Sponsors'}
                 </Typography>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Stack divider={<MuiDivider flexItem />} spacing={1}>
                   {primarySponsors.map((s) => (
                     <SponsorCard
                       key={s.people_id}
@@ -1175,7 +1180,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                       }
                     />
                   ))}
-                </Box>
+                </Stack>
                 </MuiCardContent>
               </MuiCard>
             )}
@@ -1183,10 +1188,10 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
             {coSponsors.length > 0 && (
               <MuiCard sx={{ mb: 3, borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}>
                 <MuiCardContent>
-                <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight} sx={{ mb: 1.5 }}>
+                <Typography variant={TYPE.cardTitle.variant} component="h2" fontWeight={TYPE.cardTitle.fontWeight} sx={{ mb: 0.5 }}>
                   Co-sponsors ({coSponsors.length})
                 </Typography>
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <Stack divider={<MuiDivider flexItem />} spacing={1}>
                   {coSponsors.map((s) => (
                     <SponsorCard
                       key={s.people_id}
@@ -1198,7 +1203,7 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
                       }
                     />
                   ))}
-                </Box>
+                </Stack>
                 </MuiCardContent>
               </MuiCard>
             )}

@@ -204,6 +204,18 @@ export const lightTheme = createTheme({
         }),
       },
     },
+    /**
+     * Even card padding: MUI's default is 16px on top/sides but 24px under the
+     * last child, which reads as a lopsided gap at the bottom of every card.
+     */
+    MuiCardContent: {
+      styleOverrides: {
+        root: {
+          padding: 20,
+          '&:last-child': { paddingBottom: 20 },
+        },
+      },
+    },
     MuiPaper: {
       styleOverrides: {
         root: (props: any) => ({

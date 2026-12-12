@@ -107,13 +107,17 @@ export const LEGISLATOR_EXTERNAL_LINK = {
     textTransform: 'none',
     fontSize: '0.8125rem',
     minHeight: 32,
+    py: 0.5,
     // Text-link style with no horizontal padding, so the first link lines up with
     // the email/name text above it instead of sitting indented by the button inset.
     px: 0,
     minWidth: 0,
     '&:hover': { bgcolor: 'transparent', textDecoration: 'underline' },
+    // Same 6px text-to-icon gap as CopyableEmail.
+    '& .MuiButton-endIcon': { ml: '6px', mr: 0 },
   },
-  iconSx: { fontSize: '0.9rem', opacity: 0.65 },
+  /** Shared with CopyableEmail's copy icon so card icons match in size and tone. */
+  iconSx: { fontSize: 16, color: 'text.secondary', opacity: 0.75 },
 } as const;
 
 /** Slightly larger than body text — use for MuiLink defaults and prominent text links */
