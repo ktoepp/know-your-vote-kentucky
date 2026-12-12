@@ -130,13 +130,13 @@ export function BillProgressMeter({ bill, variant = 'card' }: BillProgressMeterP
                   {complete && (
                     <CheckIcon
                       aria-hidden
-                      sx={{ fontSize: '0.95rem', color: completeColor, flexShrink: 0, mt: '1px' }}
+                      sx={{ fontSize: '0.9375rem', color: completeColor, flexShrink: 0, mt: '1px' }}
                     />
                   )}
                   {state === 'blocked' && (
                     <BlockIcon
                       aria-hidden
-                      sx={{ fontSize: '0.95rem', color: 'error.main', flexShrink: 0, mt: '1px' }}
+                      sx={{ fontSize: '0.9375rem', color: 'error.main', flexShrink: 0, mt: '1px' }}
                     />
                   )}
                   <Typography

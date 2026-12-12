@@ -3,7 +3,7 @@
 import React from 'react';
 import { Box, Link as MuiLink } from '@mui/material';
 import { OpenInNew } from '@mui/icons-material';
-import { EXTERNAL_LINK_ICON_SX } from '@/lib/ui-tokens';
+import { LEGISLATOR_EXTERNAL_LINK } from '@/lib/ui-tokens';
 
 export type OfficialSourceLink = {
   href: string;
@@ -34,7 +34,8 @@ export function OfficialSourceLinks({ links, layout = 'row' }: OfficialSourceLin
         flexDirection: layout === 'stack' ? 'column' : 'row',
         flexWrap: 'wrap',
         alignItems: layout === 'stack' ? 'flex-start' : 'center',
-        gap: layout === 'stack' ? 0.75 : 1.5,
+        columnGap: 2.5,
+        rowGap: 0.75,
       }}
     >
       {links.map((link) => (
@@ -47,7 +48,7 @@ export function OfficialSourceLinks({ links, layout = 'row' }: OfficialSourceLin
           sx={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: 0.35,
+            gap: '6px',
             fontSize: '0.875rem',
             fontWeight: 500,
             color: 'text.secondary',
@@ -56,7 +57,7 @@ export function OfficialSourceLinks({ links, layout = 'row' }: OfficialSourceLin
           }}
         >
           {link.label}
-          <OpenInNew sx={EXTERNAL_LINK_ICON_SX} aria-hidden />
+          <OpenInNew sx={LEGISLATOR_EXTERNAL_LINK.iconSx} aria-hidden />
         </MuiLink>
       ))}
     </Box>

@@ -384,55 +384,31 @@ export function MemberProfileView({
           All members
         </Button>
 
-        <Box
-          sx={{
-            display: 'grid',
-            gridTemplateColumns: { xs: '1fr', md: showDistrictMap ? 'minmax(0, 1.5fr) minmax(0, 1fr)' : '1fr' },
-            gap: 3,
-            alignItems: 'start',
-          }}
-        >
-          <Box sx={{ minWidth: 0 }}>
-            <MemberCard
-              leg={leg}
-              featured={false}
-              profileNameHeading="h1"
-              legislatorRoster={legislatorRoster}
-              showDistrictMinimap={false}
-              showFooterLinks={false}
-              footerContent={
-                profileSourceLinks.length > 0 ? (
-                  <>
-                    <Typography
-                      component="h2"
-                      variant="subtitle2"
-                      fontWeight={700}
-                      color="text.secondary"
-                      sx={{ textTransform: 'uppercase', letterSpacing: 0.4, fontSize: '0.75rem', mb: 1 }}
-                    >
-                      Profiles &amp; links
-                    </Typography>
-                    <OfficialSourceLinks layout="stack" links={profileSourceLinks} />
-                  </>
-                ) : undefined
-              }
-            />
-          </Box>
-
-          {showDistrictMap && (
-            <Box>
-              {isFormerMember ? (
+        {/* One card: identity, contact and links on the left, district map on the right. */}
+        <MemberCard
+          leg={leg}
+          featured={false}
+          profileNameHeading="h1"
+          legislatorRoster={legislatorRoster}
+          showDistrictMinimap={false}
+          showFooterLinks={false}
+          footerContent={
+            profileSourceLinks.length > 0 ? <OfficialSourceLinks layout="row" links={profileSourceLinks} /> : undefined
+          }
+          aside={
+            showDistrictMap ? (
+              isFormerMember ? (
                 // Former members keep the static district-zoom image — the interactive
                 // map would spotlight the seat's CURRENT holder, not this person.
                 <Box sx={{ pointerEvents: 'none' }}>
                   <LegislatorDistrictThumbnail leg={leg} size="profile" />
                 </Box>
               ) : (
-                <KentuckyDistrictLocatorMap leg={leg} />
-              )}
-            </Box>
-          )}
-        </Box>
+                <KentuckyDistrictLocatorMap leg={leg} bordered={false} />
+              )
+            ) : undefined
+          }
+        />
 
         {showLegislativeSections && (
           <>
@@ -491,7 +467,7 @@ export function MemberProfileView({
                 </Typography>
 
                 {tally && voteRecord && (
-                  <Card variant="outlined" sx={{ borderRadius: 2, mb: 2 }}>
+                  <Card variant="outlined" sx={{ borderRadius: 3, mb: 2 }}>
                     <CardContent>
                       {voteRecord.unavailable ? (
                         <Typography variant="body2" color="text.secondary">

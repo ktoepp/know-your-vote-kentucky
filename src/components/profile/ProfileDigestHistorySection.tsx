@@ -218,7 +218,7 @@ export function ProfileDigestHistorySection({ mockEntries }: Props = {}) {
                       {formatSentAt(entry.sent_at)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {countParts.length > 0 ? countParts.join(' · ') : 'no items'}
+                      {countParts.length > 0 ? countParts.join(', ') : 'no items'}
                     </Typography>
                   </Box>
                   {entry.bills.length === 0 && committees.length === 0 ? (

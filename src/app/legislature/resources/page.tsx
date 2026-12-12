@@ -16,6 +16,7 @@ import {
   LRC_LEGISLATIVE_CALENDAR_URL,
 } from '@/lib/ky-committee-display';
 import { buildPageMetadata } from '@/lib/seo';
+import { InlineGap } from '@/components/ui/InlineGap';
 
 const EXTERNAL_RESOURCES = [
   {
@@ -97,7 +98,7 @@ export default function LegislatureResourcesPage() {
                   rel="noopener noreferrer"
                   variant="outlined"
                   size="small"
-                  endIcon={<OpenInNew sx={{ fontSize: '0.85rem' }} aria-hidden />}
+                  endIcon={<OpenInNew sx={{ fontSize: '0.875rem' }} aria-hidden />}
                   sx={{ textTransform: 'none', flexShrink: 0 }}
                 >
                   Visit site
@@ -110,12 +111,12 @@ export default function LegislatureResourcesPage() {
         <Typography variant="body2" color="text.secondary" sx={{ mt: 3, textAlign: 'center' }}>
           Browse committees and meetings in KYvKY:{' '}
           <Link href="/committees">Committees</Link>
-          {' · '}
+          <InlineGap />
           <Link href="/meetings">Meetings</Link>
         </Typography>
 
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 4, textAlign: 'center' }}>
-          Capitol information line: (502) 564-8100 · LRC toll-free: (800) 372-7181
+          Capitol information line: (502) 564-8100. LRC toll-free: (800) 372-7181
         </Typography>
 
         <DataFreshnessNote variant="page" />

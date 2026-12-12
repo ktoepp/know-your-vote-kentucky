@@ -95,7 +95,7 @@ export function MemberCompactCard({
               <>
                 <MemberName member={leg} variant="primary" />
                 {external && (
-                  <OpenInNew sx={{ fontSize: '0.85rem', opacity: 0.55, ml: 0.5, verticalAlign: 'middle' }} aria-hidden />
+                  <OpenInNew sx={{ fontSize: '0.875rem', opacity: 0.55, ml: 0.5, verticalAlign: 'middle' }} aria-hidden />
                 )}
               </>
             ) : (

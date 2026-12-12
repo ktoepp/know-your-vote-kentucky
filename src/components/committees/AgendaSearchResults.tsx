@@ -60,7 +60,7 @@ export function AgendaSearchResults({
               }}
             >
               {following ? (
-                <BookmarkFilled sx={{ fontSize: '1.2rem' }} />
+                <BookmarkFilled sx={{ fontSize: '1.25rem' }} />
               ) : (
                 <Bookmark size={20} strokeWidth={1.7} />
               )}
@@ -85,7 +85,7 @@ export function AgendaSearchResults({
                   )}
                   {committee && (
                     <>
-                      {meeting?.meeting_date ? ' · ' : ''}
+                      {meeting?.meeting_date ? <br /> : null}
                       <Link href={`/committees/${encodeURIComponent(committee.slug)}`}>
                         {normalizeKyGaDisplayName(committee.name)}
                       </Link>

@@ -121,7 +121,7 @@ export default function StatsGrid({ stats, columns = 2 }: StatsGridProps) {
                 fontWeight: 700, 
                 mb: 0.5,
                 color: theme.palette.text.primary,
-                fontSize: '1.8rem'
+                fontSize: '1.875rem'
               }}
             >
               {formatValue(stat.value)}
@@ -177,7 +177,7 @@ export const getDefaultStats = (bills: any[]) => {
       id: 'total-bills',
       title: 'Total Bills',
       value: totalBills,
-      icon: <Gavel sx={{ fontSize: '1.2rem' }} />,
+      icon: <Gavel sx={{ fontSize: '1.25rem' }} />,
       color: 'primary' as const,
       description: 'All tracked legislation'
     },
@@ -185,7 +185,7 @@ export const getDefaultStats = (bills: any[]) => {
       id: 'recent-bills',
       title: 'Recent Bills',
       value: recentBills,
-      icon: <Schedule sx={{ fontSize: '1.2rem' }} />,
+      icon: <Schedule sx={{ fontSize: '1.25rem' }} />,
       color: 'info' as const,
       description: 'Introduced last 30 days'
     },
@@ -193,7 +193,7 @@ export const getDefaultStats = (bills: any[]) => {
       id: 'high-priority',
       title: 'High Priority',
       value: highPriorityBills,
-      icon: <Warning sx={{ fontSize: '1.2rem' }} />,
+      icon: <Warning sx={{ fontSize: '1.25rem' }} />,
       color: 'warning' as const,
       description: 'Priority level 7+'
     },
@@ -201,7 +201,7 @@ export const getDefaultStats = (bills: any[]) => {
       id: 'active-bills',
       title: 'Active Bills',
       value: activeBills,
-      icon: <CheckCircle sx={{ fontSize: '1.2rem' }} />,
+      icon: <CheckCircle sx={{ fontSize: '1.25rem' }} />,
       color: 'success' as const,
       description: 'Moving through process'
     }

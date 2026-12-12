@@ -44,7 +44,7 @@ export function legislatorDistrictLine(
   return null;
 }
 
-/** Representative · House District 26 (or role-only when district omitted). */
+/** Representative, House District 26 (or role-only when district omitted). */
 export function legislatorRoleDistrictLine(
   leg: LegislatorRoleLineInput,
   opts?: { includeDistrict?: boolean },
@@ -53,8 +53,8 @@ export function legislatorRoleDistrictLine(
   const title = kyMemberTitleShort(leg);
   if (!includeDistrict) return title;
   const district = formatKyLegislatorDistrict(leg as KYLegislator);
-  if (district) return `${title} · ${district}`;
-  if (isKentuckyGovernor(leg)) return `${title} · Statewide`;
+  if (district) return `${title}, ${district}`;
+  if (isKentuckyGovernor(leg)) return `${title}, Statewide`;
   return title;
 }
 
@@ -74,7 +74,7 @@ export function legislatorRoleDistrictLineFromSponsor(
   if (role) parts.push(role);
   const district = formatSponsorDistrictLine(sponsor.district);
   if (district) parts.push(district);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 export function legislatorAvatarSx(density: LegislatorAvatarDensity): SxProps<Theme> {
