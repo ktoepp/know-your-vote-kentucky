@@ -23,7 +23,7 @@
   },
   "headers": [
     {
-      "source": "/api/:group(bills|search|intelligence|geo)/:path*",
+      "source": "/api/:group(bills|search)/:path*",
       "headers": [
         {
           "key": "Access-Control-Allow-Origin",
@@ -31,11 +31,11 @@
         },
         {
           "key": "Access-Control-Allow-Methods",
-          "value": "GET, POST, PUT, DELETE, OPTIONS"
+          "value": "GET, OPTIONS"
         },
         {
           "key": "Access-Control-Allow-Headers",
-          "value": "Content-Type, Authorization"
+          "value": "Content-Type"
         }
       ]
     }

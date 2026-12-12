@@ -41,7 +41,7 @@ The amendments from the 2026-10-06 consistency pass are applied in place; no sep
 | WS2-05 | Remove personal data from FEEDBACK.md and block its return | WS2 | P0 | W0 | Sonnet | S | none | Core | done (#310) |
 | WS2-06a | Stop the browser view-count write | WS2 | P1 | W0 | Sonnet | S | none | Backlog | todo |
 | WS2-06b | Harden Supabase grants: revoke anonymous execute, pin search_path, drop the legacy dupes table | WS2 | P1 | W2 | Opus | S | WS2-06a | Backlog | todo |
-| WS2-07 | Narrow CORS to public reads and retire the unused /api/intelligence route | WS2 | P1 | W0 | Sonnet | S | none | Backlog | todo |
+| WS2-07 | Narrow CORS to public reads and retire the unused /api/intelligence route | WS2 | P1 | W0 | Sonnet | S | none | Backlog | done (#348) |
 | WS2-08 | Publish SECURITY.md | WS2 | P2 | W1 | Sonnet | S | none (toggles: WS1-07) | Backlog | todo |
 | WS2-09a | Cut analytics, error-tracking and alert personal data | WS2 | P1 | W0 | Sonnet | S | none | Backlog | todo |
 | WS2-09b | Make /privacy match the real data flows | WS2 | P1 | W1 | Opus | S | WS2-09a | Backlog | todo |
