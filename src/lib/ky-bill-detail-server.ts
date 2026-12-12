@@ -59,12 +59,13 @@ async function fetchDbVotes(
 ): Promise<KyBillDetailEnrichment['votes']> {
   const { data, error } = await supabase
     .from('ky_votes')
-    .select('roll_call_id, date, description, yea_count, nay_count, nv_count, absent_count, passed')
+    .select('id, roll_call_id, date, description, yea_count, nay_count, nv_count, absent_count, passed')
     .eq('bill_id', billId)
     .order('date', { ascending: true, nullsFirst: true })
     .order('roll_call_id', { ascending: true });
   if (error || !data) return [];
   const mapped = data.map((v) => ({
+    vote_id: v.id ?? undefined,
     roll_call_id: v.roll_call_id ?? undefined,
     date: v.date ?? null,
     desc: v.description ?? null,
