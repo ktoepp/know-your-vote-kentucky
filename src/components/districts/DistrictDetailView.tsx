@@ -80,16 +80,20 @@ export function DistrictDetailView({
               </MuiLink>
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              {[kyMemberTitleShort(leg), formatPartyLabel(leg.party)].filter(Boolean).join(' · ')}
+              {[kyMemberTitleShort(leg), formatPartyLabel(leg.party)].filter(Boolean).join(', ')}
             </Typography>
             {(leg.email || phone) && (
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                component="div"
+                sx={{ mt: 0.5, display: 'flex', flexWrap: 'wrap', columnGap: 2, rowGap: 0.25 }}
+              >
                 {leg.email && (
                   <MuiLink href={`mailto:${leg.email}`} underline="hover">
                     {leg.email}
                   </MuiLink>
                 )}
-                {leg.email && phone && ' · '}
                 {phone && (
                   <MuiLink href={`tel:${phone}`} underline="hover">
                     {phone}

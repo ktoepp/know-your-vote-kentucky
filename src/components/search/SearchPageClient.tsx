@@ -117,7 +117,9 @@ function memberSubtitle(member: KyMemberSearchResult): string {
   const role = member.chamber === 'house' ? 'Representative' : member.chamber === 'senate' ? 'Senator' : '';
   const district = member.district ? `District ${member.district}` : '';
   const party = formatPartyLetterAbbrev(member.party);
-  return [role, district, party].filter(Boolean).join(' · ');
+  // Same comma style as member/sponsor cards: "Representative, District 14 (R)".
+  const line = [role, district].filter(Boolean).join(', ');
+  return party ? `${line}${line ? ' ' : ''}(${party})` : line;
 }
 
 /** Compact member result card — mirrors the bill/committee card footprint in the grid. */

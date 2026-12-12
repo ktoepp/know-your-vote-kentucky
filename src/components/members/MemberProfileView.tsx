@@ -491,7 +491,7 @@ export function MemberProfileView({
                 </Typography>
 
                 {tally && voteRecord && (
-                  <Card variant="outlined" sx={{ borderRadius: 2, mb: 2 }}>
+                  <Card variant="outlined" sx={{ borderRadius: 3, mb: 2 }}>
                     <CardContent>
                       {voteRecord.unavailable ? (
                         <Typography variant="body2" color="text.secondary">
