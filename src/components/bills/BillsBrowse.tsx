@@ -470,13 +470,13 @@ export function BillsBrowse({
         </Box>
 
         {/*
-         * Popular searches: issues outside the classifier taxonomy (KY_TOPICS), so
+         * "Try searching": issues outside the classifier taxonomy (KY_TOPICS), so
          * they open a keyword search instead of filtering here. A labeled row of its
          * own keeps them from reading like the in-place topic filters above.
          */}
         <Box
           component="nav"
-          aria-label="Popular searches"
+          aria-label="Try searching"
           sx={{
             ...CHIP_ROW_SX,
             mt: { xs: 0, sm: -1.5 },
@@ -489,7 +489,7 @@ export function BillsBrowse({
             variant="caption"
             sx={{ fontWeight: 700, color: 'text.secondary', mr: 0.5, flexShrink: 0, whiteSpace: 'nowrap' }}
           >
-            Popular searches
+            Try searching
           </Typography>
           {POPULAR_SEARCHES.map(({ label, q }) => (
             <Chip
