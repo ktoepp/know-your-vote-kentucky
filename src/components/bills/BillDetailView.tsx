@@ -79,10 +79,7 @@ const BillHearingsSection = dynamic(
   { ssr: false, loading: () => null },
 );
 import { LegislativeStageTooltip } from '@/components/ui/LegislativeStageTooltip';
-import {
-  legiscanActionIndicatesVetoOverride,
-  legiscanHistoryIndicatesVetoOverride,
-} from '@/lib/map-legiscan-bill-status';
+import { deriveBillDetailStatus } from '@/lib/bill-detail-status';
 import { getKyEnactedBillEffectiveDateNotice } from '@/lib/ky-bill-effective-date';
 import {
   ROLL_CALL_OUTCOME_POLICY,
@@ -837,32 +834,8 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
   const primarySponsors = sponsors.filter(s => s.sponsor_type_id === 1);
   const coSponsors = sponsors.filter(s => s.sponsor_type_id !== 1);
 
-  /**
-   * Use the most recent important (importance === 1) history action to derive the
-   * authoritative status. LegiScan's status *code* (stored in bill.status) can lag
-   * behind the history entries, producing contradictions like "Signed by Governor"
-   * when the history says "Vetoed". The history array comes fresh from the API so
-   * it wins when it disagrees.
-   */
-  const effectiveStatus = (() => {
-    if (legiscanHistoryIndicatesVetoOverride(history)) return 'Veto Override';
-
-    if (!history.length) return bill.status;
-    const sorted = [...history].sort((a, b) => b.date.localeCompare(a.date) || b.importance - a.importance);
-    const topImportant = sorted.find(h => h.importance === 1);
-    if (!topImportant) return bill.status;
-    const a = topImportant.action.toLowerCase();
-    if (legiscanActionIndicatesVetoOverride(topImportant.action)) return 'Veto Override';
-    if (a.includes('vetoed') || (a.includes('veto') && !a.includes('override'))) return 'Vetoed';
-    if (a.includes('signed by governor') || a.includes('enacted') || a.includes('signed into law')) return 'Signed by Governor';
-    if (a.includes('delivered to secretary of state')) return 'Chaptered';
-    if (a.includes('became law without')) return 'Enacted';
-    if (a.includes('failed') || a.includes('died')) return 'Failed';
-    if (a.includes('enrolled')) return 'Enrolled';
-    if (a.includes('engrossed')) return 'Engrossed';
-    if (a.includes('passed') && (a.includes('house') || a.includes('senate') || a.includes('chamber'))) return 'Passed';
-    return bill.status;
-  })();
+  // History-derived status; see deriveBillDetailStatus (line-item vetoes read as law).
+  const effectiveStatus = deriveBillDetailStatus(bill.status, history);
 
   const effectiveDateNotice = getKyEnactedBillEffectiveDateNotice({ bill, effectiveStatus, history });
 
