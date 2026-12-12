@@ -61,6 +61,11 @@ export interface MemberCardProps {
    * consolidated "Profiles & links" list). Takes precedence over the default link buttons.
    */
   footerContent?: React.ReactNode;
+  /**
+   * Right-hand column inside the same card (profile page district map). Stacks
+   * below the details on small screens. Keeps one card surface instead of two.
+   */
+  aside?: React.ReactNode;
 }
 
 /**
@@ -78,6 +83,7 @@ export const MemberCard = React.memo(function MemberCard({
   showDistrictMinimap = true,
   showFooterLinks = true,
   footerContent,
+  aside,
 }: MemberCardProps) {
   const theme = useTheme();
   const { tooltipsEnabled } = useTooltips();
@@ -390,9 +396,30 @@ export const MemberCard = React.memo(function MemberCard({
           }),
           ...(pointerPassthrough && { pointerEvents: 'none' as const }),
         }}
-        header={header}
-        body={body}
-        footer={footer}
+        header={
+          aside != null ? (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', md: 'minmax(0, 1fr) minmax(0, 1fr)' },
+                columnGap: 4,
+                rowGap: 2,
+                alignItems: 'center',
+              }}
+            >
+              <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+                {header}
+                <Box>{body}</Box>
+                {footer}
+              </Stack>
+              <Box sx={{ minWidth: 0, pointerEvents: pointerPassthrough ? 'auto' : undefined }}>{aside}</Box>
+            </Box>
+          ) : (
+            header
+          )
+        }
+        body={aside != null ? undefined : body}
+        footer={aside != null ? undefined : footer}
       />
     </Box>
   );
