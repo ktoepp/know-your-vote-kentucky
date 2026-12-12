@@ -152,7 +152,7 @@ The amendments from the 2026-10-06 consistency pass are applied in place; no sep
 | WS7-09d | Offer the weekly email to signed-in visitors after a lookup and in preferences | WS7 | P1 | W2 | Sonnet | M | WS7-09a, WS3-05a | Core | deferred (W5: 12-07 cut line missed, owner confirmed 2026-12-12; DEFERRED 7.7) |
 | WS7-09f | Let signed-out visitors start the weekly email from an email link | WS7 | P1 | W2 | Sonnet | S | WS7-09d, WS6-12a | Backlog | todo |
 | WS7-10 | Remember my legislators on this device and show them on the home page | WS7 | P2 | W2 | Sonnet | M | WS3-05a | Backlog | todo |
-| WS7-14 | Record the October and election-period readout for the partner brief | WS7 | P1 | W2 | Sonnet | S | WS7-01, WS7-06 | Core | todo |
+| WS7-14 | Record the October and election-period readout for the partner brief | WS7 | P1 | W2 | Sonnet | S | WS7-01, WS7-06 | Core | done (#PRNUM) |
 | WS7-11 | Run the pre-session measurement and email readiness drill | WS7 | P1 | FZ | Sonnet | S | WS7-01, WS7-07b, WS7-08, WS7-14; WS7-09c and WS7-09d if shipped | Core | todo |
 | WS7-12 | Record the in-session monthly readouts | WS7 | P1 | W3 | Sonnet | S | WS7-11 | Core | todo |
 | WS7-13 | Fill measured values for the April decision | WS7 | P1 | W4 | Sonnet | S | WS7-12, WS8-08 | Core | todo |
