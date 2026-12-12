@@ -136,7 +136,7 @@ Six of the seven W4 owners are Backlog. If one is not picked up in W4, its rows 
 | 7.4 | WS7 | PMF score as a funder metric | A retargeted survey reaches 40 responses | WS7-13 | |
 | 7.5 | WS7 | Remove the weekly-email code (W5) | KPI-6 is below WS8-08's floor of 20 | WS7-13 | |
 | 7.6 | WS7 | Fold followed-bill events into the weekly email and retire the digest (W5) | Weekly subscribers on 2027-03-30 exceed March's digest recipients | WS7-13 | |
-| 7.7 | WS7 | Building the weekly email after the cut line | WS7-08 recorded it as deferred and WS8-16 continues the project | WS7-13 | |
+| 7.7 | WS7 | Building the weekly email after the cut line (WS7-09b, 09e, 09c, 09d; deferred to W5, owner confirmed 2026-12-12) | WS7-08 recorded it as deferred and WS8-16 continues the project | WS7-13 | |
 | 7.8 | WS7 | A per-legislator follow | Readers ask outside their own districts, and the weekly email is above the floor | WS7-13 | |
 | 7.9 | WS7 | An email-only subscription with no account | WS6-12a is not built, and W4 shows many lookups with few opt-ins | WS7-13 | |
 | 7.10 | WS7 | Legislator social handles | A partner supplies a maintained dataset | WS7-13 | |

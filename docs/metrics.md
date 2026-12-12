@@ -288,7 +288,9 @@ Owner: WS7 (WS7-08). Values are filled by WS7-12 (monthly rows) and WS7-13 (2027
 
 **Retention-bet status** (filled by the owner on 2026-12-07):
 
-`Weekly email at the 2026-12-07 cut line: <shipped | shipped, signed-in only | deferred to W5>`
+`Weekly email at the 2026-12-07 cut line: deferred to W5` (none of WS7-09b, 09e, 09c or 09d had merged; confirmed by the owner 2026-12-12)
+
+The 2027 session is measured without a retention bet. KPI-6 weekly-email subscribers and KPI-9 are reported as n/a.
 
 - If deferred: `The 2027 session is measured without a retention bet. KPI-6 weekly-email subscribers and KPI-9 are reported as n/a.`
 - If signed-in only (WS7-09f did not ship): KPI-6 weekly-email subscribers count only visitors who opted in while logged in, and WS7-13 states this beside the figure.
