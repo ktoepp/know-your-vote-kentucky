@@ -72,13 +72,13 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   hjr: {
     category: 'bill_types',
     title: "House Joint Resolution (HJR)",
-    content: "A formal action that requires approval from both the House and Senate. Commonly used for interim study requests, adjourning the session, ratifying federal constitutional amendments, or making official statements. Joint resolutions that have the force of law must be presented to the Governor. Purely procedural ones (such as adjournment) do not (Ky. Const. § 56)."
+    content: "A resolution that both the House and Senate must approve. Commonly used for interim study requests or official directives. Like a bill, it goes to the Governor, unless it only concerns adjournment (Ky. Const. § 89)."
   },
 
   sjr: {
     category: 'bill_types',
     title: "Senate Joint Resolution (SJR)",
-    content: "A formal action requiring approval from both the Senate and House. Commonly used for interim study requests, adjourning the session, ratifying federal constitutional amendments, or making official statements. Joint resolutions that have the force of law must be presented to the Governor. Purely procedural ones (such as adjournment) do not (Ky. Const. § 56). Introduced in the Senate."
+    content: "A resolution that both the Senate and House must approve. Commonly used for interim study requests or official directives. Like a bill, it goes to the Governor, unless it only concerns adjournment (Ky. Const. § 89)."
   },
 
   hcr: {
@@ -90,7 +90,7 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   scr: {
     category: 'bill_types',
     title: "Senate Concurrent Resolution (SCR)",
-    content: "A statement that expresses the position of both chambers, but doesn't become law. Often used for official acknowledgments or to direct state agencies. Introduced in the Senate."
+    content: "A statement that expresses the position of both chambers, but doesn't become law. Often used for official acknowledgments or to direct state agencies."
   },
 
   hr: {
@@ -116,61 +116,61 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   prefiled: {
     category: 'bill_status_and_stages',
     title: "Prefiled",
-    content: "The bill was submitted to the Legislative Research Commission (LRC) before the legislative session officially began. Prefiling lets members get a head start on drafting."
+    content: "The bill was filed with the Legislative Research Commission (LRC) before the session began. It is formally introduced once the session starts."
   },
 
   referred: {
     category: 'bill_status_and_stages',
     title: "Referred to Committee",
-    content: "The bill has been assigned to a smaller group of legislators who specialize in this policy area. The committee will review it and decide whether to advance it. Hearings with outside testimony may or may not be scheduled."
+    content: "The bill has been assigned to a committee, which decides whether to send it to the full chamber."
   },
 
   first_reading: {
     category: 'bill_status_and_stages',
     title: "First Reading",
-    content: "Ky. Constitution § 46 requires each bill to be read on three separate days before a final vote, a genuine constitutional constraint. The first reading is a procedural step, usually just the bill's title, that officially starts the process."
+    content: "The Kentucky Constitution requires every bill to be read on three different days in each chamber (§ 46). In Kentucky, the first reading happens when a committee reports the bill to the full chamber."
   },
 
   second_reading: {
     category: 'bill_status_and_stages',
     title: "Second Reading",
-    content: "The second required reading of the bill. At this point the bill is typically referred to a committee for review."
+    content: "The second of three required readings, usually the day after the committee report. The bill then goes to the Rules Committee, which decides when it is posted for a floor vote."
   },
 
   third_reading: {
     category: 'bill_status_and_stages',
     title: "Third Reading",
-    content: "The final required reading before the full chamber votes. In the first chamber, a bill that passes on third reading moves to the other chamber. In the second, it moves to enrollment and the Governor."
+    content: "The last required reading, followed by the floor vote. A bill that passes the first chamber goes to the other. A bill that passes the second chamber goes to the Governor, unless the first chamber must agree to changes."
   },
 
   in_committee: {
     category: 'bill_status_and_stages',
     title: "In Committee",
-    content: "The bill is being reviewed by the assigned committee. Members may hold hearings, propose changes, and eventually vote on whether to send it to the full chamber."
+    content: "A committee is reviewing the bill. It may hold hearings, amend the bill, and vote on whether to send it to the full chamber."
   },
 
   reported: {
     category: 'bill_status_and_stages',
     title: "Reported Favorably",
-    content: "The committee reviewed the bill and recommends the full chamber take it up. The bill now moves to the floor, where members can debate, amend, and vote on it."
+    content: "The committee voted to send the bill to the full chamber, where members can debate, amend, and vote on it."
   },
 
   reported_favorably_with_committee_substitute: {
     category: 'bill_status_and_stages',
     title: "Reported with Committee Substitute",
-    content: "The committee recommends the bill, but replaced the original text with a revised version. The substitute can be a minor tweak or a major rewrite, but it's still the same bill number."
+    content: "The committee sent the bill to the full chamber with its text replaced by a revised version. The bill number stays the same."
   },
 
   committee_substitute: {
     category: 'bill_status_and_stages',
     title: "Committee Substitute",
-    content: "A revised version of the bill written by the committee. It replaces the original text but keeps the same bill number. Sometimes called a 'CS.'"
+    content: "A revised version of the bill written by the committee. It replaces the original text but keeps the bill number. Often called a 'CS.'"
   },
 
   posted_for_passage: {
     category: 'bill_status_and_stages',
     title: "Posted for Passage",
-    content: "The bill has been placed on the calendar and is scheduled for a vote by the full chamber. This is one of the last steps before a floor vote."
+    content: "The bill is scheduled for a vote by the full chamber."
   },
 
   floor_amendment: {
@@ -182,19 +182,19 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   passed: {
     category: 'bill_status_and_stages',
     title: "Passed",
-    content: "The full House or Senate voted to approve the bill. It now moves to the other chamber, where it may be referred to a committee before being scheduled for a floor vote."
+    content: "The full House or Senate voted to approve the bill. After the first chamber, it goes to the other. After the second, it goes to the Governor, unless the first chamber must agree to changes."
   },
 
   passed_chamber: {
     category: 'bill_status_and_stages',
     title: "Passed Chamber",
-    content: "The bill cleared one chamber (House or Senate) and has been sent to the other for consideration."
+    content: "The bill passed one chamber and was sent to the other."
   },
 
   engrossed: {
     category: 'bill_status_and_stages',
     title: "Engrossed",
-    content: "The bill has been formally printed in its final, amended form following passage in one chamber. This is the clean copy prepared for official transmittal to the other chamber."
+    content: "The bill has been reprinted with all adopted amendments after passing one chamber. This is the copy sent to the other chamber."
   },
 
   enrolled: {
@@ -212,31 +212,31 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   signed_by_governor: {
     category: 'bill_status_and_stages',
     title: "Signed by Governor",
-    content: "The Governor has approved and signed the bill. It will be delivered to the Secretary of State and assigned a chapter number in the Acts of the Kentucky General Assembly. Most laws take effect 90 days after the session adjourns, unless the bill included an emergency clause or specified a different effective date."
+    content: "The Governor signed the bill. It is filed with the Secretary of State and assigned a chapter number in the Acts of the Kentucky General Assembly."
   },
 
   chaptered: {
     category: 'bill_status_and_stages',
     title: "Chaptered",
-    content: "The bill has been assigned a chapter number in the Acts of the Kentucky General Assembly (session law) and filed with the Secretary of State. The LRC separately codifies the changes into the Kentucky Revised Statutes (KRS). Most laws don't take effect until 90 days after the General Assembly adjourns, unless an emergency clause or a specific effective date was included."
+    content: "The bill has a chapter number in the Acts of the Kentucky General Assembly (session law) and is filed with the Secretary of State. The LRC then adds the changes to the Kentucky Revised Statutes (KRS)."
   },
 
   vetoed: {
     category: 'bill_status_and_stages',
     title: "Vetoed",
-    content: "The Governor rejected the bill. The General Assembly can attempt to override the veto, which requires a majority of the members elected to each chamber (51 House members and 20 Senators) under Ky. Constitution § 88."
+    content: "The Governor rejected the bill. The General Assembly can override the veto with a majority of the members elected to each chamber: 51 in the House, 20 in the Senate (Ky. Const. § 88)."
   },
 
   veto_override: {
     category: 'bill_status_and_stages',
     title: "Veto Override",
-    content: "The General Assembly voted to pass the bill despite the Governor's veto. Kentucky requires only a majority of the members elected in each chamber (51 in the House, 20 in the Senate) to override, a notably lower bar than the federal two-thirds (Ky. Constitution § 88)."
+    content: "The General Assembly passed the bill again after the Governor's veto, so it becomes law. An override needs a majority of the members elected to each chamber: 51 in the House, 20 in the Senate (Ky. Const. § 88). The U.S. Congress needs two-thirds."
   },
 
   tabled: {
     category: 'bill_status_and_stages',
     title: "Tabled",
-    content: "The bill has been set aside. In practice, tabling almost always signals the end of a bill's progress for the session, though it stops short of a direct up-or-down vote on the bill's merits."
+    content: "The bill was set aside without a vote on its merits. A tabled bill rarely moves again that session."
   },
 
   /** Minor / routine docket line — LegiScan flags these with importance 0. */
@@ -244,25 +244,25 @@ export const governmentTooltips: Record<string, TooltipContent> = {
     category: 'bill_status_and_stages',
     title: "Routine procedural step",
     content:
-      "A routine paperwork step that doesn't change the bill itself. Real progress happens when a committee or the full chamber actually votes."
+      "A paperwork step that doesn't change the bill."
   },
 
   recommitted: {
     category: 'bill_status_and_stages',
     title: "Recommitted",
-    content: "The bill was sent back to committee after already reaching the floor. This usually happens to allow further amendments or to slow the bill's progress."
+    content: "The bill was sent back to committee after reaching the floor, often for more changes."
   },
 
   failed: {
     category: 'bill_status_and_stages',
     title: "Failed",
-    content: "The bill did not receive enough votes to pass. It will not become law in this session."
+    content: "The bill did not get enough votes to pass."
   },
 
   adjourned_sine_die: {
     category: 'bill_status_and_stages',
     title: "Adjourned Sine Die",
-    content: "'Sine die' is Latin for 'without a day', meaning no return date is set. When the General Assembly adjourns sine die, the session is officially over. Any bills not yet passed are dead until the next session."
+    content: "'Sine die' is Latin for 'without a day': no return date is set, and the session is over. Bills that did not pass do not carry over to the next session."
   },
 
   // ── Legislative Bodies & People ─────────────────────────────────────────────
@@ -276,13 +276,13 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   house: {
     category: 'legislative_bodies_and_people',
     title: "Kentucky House of Representatives",
-    content: "One of the two chambers of the Kentucky General Assembly. It has 100 members, each representing a district across the state. Members serve 2-year terms."
+    content: "One of the two chambers of the Kentucky General Assembly. It has 100 members, one per district. Members serve 2-year terms."
   },
 
   senate: {
     category: 'legislative_bodies_and_people',
     title: "Kentucky Senate",
-    content: "One of the two chambers of the Kentucky General Assembly. It has 38 members, each representing a district across the state. Senators serve 4-year terms, staggered in two classes: even-numbered districts elect in presidential-election years, odd-numbered districts elect in midterm years."
+    content: "One of the two chambers of the Kentucky General Assembly. It has 38 members, one per district. Senators serve 4-year terms, staggered: odd-numbered districts elect in presidential-election years, even-numbered districts in midterm years."
   },
 
   committee: {
@@ -324,7 +324,7 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   senate_president: {
     category: 'legislative_bodies_and_people',
     title: "President of the Senate",
-    content: "The leader of the Kentucky Senate, chosen by Senate members from among themselves. The President sets the Senate's agenda and assigns members to committees. Day-to-day floor proceedings are typically presided over by the President Pro Tempore."
+    content: "The leader of the Kentucky Senate, chosen by Senate members from among themselves. The President sets the Senate's agenda and assigns members to committees."
   },
 
   majority_leader: {
@@ -350,25 +350,25 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   rollCall: {
     category: 'procedures_and_voting',
     title: "Roll Call Vote",
-    content: "A vote where each legislator's position is recorded by name. This creates a public record of exactly how your representative voted."
+    content: "A vote where each legislator's position is recorded by name, creating a public record of how your legislators voted."
   },
 
   voiceVote: {
     category: 'procedures_and_voting',
     title: "Voice Vote",
-    content: "Members shout 'aye' or 'nay,' and the presiding officer decides which side is louder. No individual votes are recorded, so you can't look up how your rep voted on a voice vote."
+    content: "Members answer 'aye' or 'nay' aloud, and the presiding officer decides which side prevailed. Individual votes are not recorded."
   },
 
   amendment: {
     category: 'procedures_and_voting',
     title: "Amendment",
-    content: "A proposed change to a bill's text. Amendments can be offered in committee or on the floor by any member, and are adopted by a majority vote of the members present."
+    content: "A proposed change to a bill's text, offered in committee or on the floor."
   },
 
   yeas_nays: {
     category: 'procedures_and_voting',
     title: "Yeas / Nays",
-    content: "The official count of yes votes (yeas) and no votes (nays) on a bill or amendment."
+    content: "The official count of yes votes (yeas) and no votes (nays)."
   },
 
   // ── Procedure ───────────────────────────────────────────────────────────────
@@ -406,7 +406,7 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   floorVote: {
     category: 'procedures_and_voting',
     title: "Floor Vote",
-    content: "A vote in which the full House or Senate, meaning the members present, votes on whether to pass a bill, as opposed to a vote only in committee. This is the chamber's official decision."
+    content: "A vote by the full House or Senate, as opposed to a committee vote. This is the chamber's official decision on the bill."
   },
 
   conference_committee: {
@@ -464,31 +464,31 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   timeline_introduced: {
     category: 'bill_status_and_stages',
     title: "Introduced",
-    content: "A legislator has formally filed this bill with the General Assembly. It now has a bill number and is typically referred to a committee by the Speaker or Senate President."
+    content: "A legislator filed the bill. It has a bill number and is usually referred to a committee."
   },
 
   timeline_committee: {
     category: 'bill_status_and_stages',
     title: "Committee Review",
-    content: "The bill is being reviewed by a specialized committee. Members may hold hearings, propose changes, and vote on whether to send it to the full chamber."
+    content: "A committee is reviewing the bill. It may hold hearings, amend the bill, and vote on whether to send it to the full chamber."
   },
 
   timeline_committee_amendments: {
     category: 'bill_status_and_stages',
     title: "Committee Amendments",
-    content: "The committee is considering changes to the bill's text. In Kentucky these take the form of committee amendments or a committee substitute. That happens before the committee decides whether to send it to the full chamber."
+    content: "The committee is considering changes to the bill's text, as committee amendments or a committee substitute, before deciding whether to send it to the full chamber."
   },
 
   timeline_vote: {
     category: 'bill_status_and_stages',
     title: "Floor Vote",
-    content: "The full House or Senate, meaning the members present, is voting on whether to pass the bill, as opposed to a vote only in committee."
+    content: "The full House or Senate is voting on whether to pass the bill."
   },
 
   timeline_passed: {
     category: 'bill_status_and_stages',
     title: "Passed a Chamber",
-    content: "The bill cleared one chamber and has been sent to the other. It may be referred to a committee before a floor vote in that second chamber."
+    content: "The bill passed one chamber and was sent to the other."
   },
 
   timeline_signed: {
@@ -514,13 +514,13 @@ export const governmentTooltips: Record<string, TooltipContent> = {
   house_district: {
     category: 'districts_and_geography',
     title: "House District",
-    content: "The geographic area a Kentucky House member represents. Kentucky has 100 House districts and every Kentuckian lives in one. Your House rep is elected only by voters in your district."
+    content: "The area a Kentucky House member represents. There are 100 House districts."
   },
 
   senate_district: {
     category: 'districts_and_geography',
     title: "Senate District",
-    content: "The geographic area a Kentucky Senator represents. Kentucky has 38 Senate districts, each electing one Senator and covering a larger area than a House district. Every Kentuckian lives in one, so you have both a House rep and a Senate rep."
+    content: "The area a Kentucky Senator represents. There are 38 Senate districts, each larger than a House district. Every Kentuckian has one House member and one Senator."
   },
 
   ballotpedia: {
@@ -579,22 +579,22 @@ export const voteCountTooltips: Record<string, TooltipContent> = {
   yea: {
     category: 'procedures_and_voting',
     title: "Yea (Yes) Votes",
-    content: "The number of legislators who voted for the bill or amendment. Final passage of a bill requires a majority of all members elected to that chamber: 51 in the House, 20 in the Senate (Ky. Const. § 46). Some procedural votes need only a majority of those present."
+    content: "Members who voted for the bill or amendment. On final passage, most bills need a majority of those voting and at least two-fifths of the members elected: 40 in the House, 16 in the Senate. Bills that appropriate money or create debt need a majority of the members elected: 51 in the House, 20 in the Senate (Ky. Const. § 46). In odd-numbered years, bills that raise revenue or appropriate funds need three-fifths: 60 in the House, 23 in the Senate (§ 36)."
   },
   nay: {
     category: 'procedures_and_voting',
     title: "Nay (No) Votes",
-    content: "The number of legislators who voted against the bill or amendment."
+    content: "Members who voted against the bill or amendment."
   },
   nv: {
     category: 'procedures_and_voting',
     title: "Not Voting (NV)",
-    content: "Legislators who were present for the vote but chose not to cast a vote. They are not counted as No votes. On final passage (third reading), a bill needs a majority of all members elected, 51 in the House and 20 in the Senate (Ky. Const. § 46), so each not-voting member is one fewer Yes vote toward that threshold. On most procedural votes, only a majority of members present and voting is required."
+    content: "Members recorded as not voting. They are not counted as No votes or as members voting. Absent or excused members are counted separately."
   },
   absent: {
     category: 'procedures_and_voting',
     title: "Absent",
-    content: "Legislators who were not present during the vote. They are not counted as No votes. On final passage (third reading), a bill needs a majority of all members elected, 51 in the House and 20 in the Senate (Ky. Const. § 46), so each absent member is one fewer Yes vote toward that threshold. On most procedural votes, only a majority of members present and voting is required."
+    content: "Members recorded as absent or excused. They do not count toward the members voting."
   },
 
   // ── Subject Topics (KY_TOPICS taxonomy) ─────────────────────────────────────
@@ -712,7 +712,7 @@ export const voteCountTooltips: Record<string, TooltipContent> = {
   topic_constitutional_amendments: {
     category: 'subject_topics',
     title: "Constitutional Amendments",
-    content: "Bills proposing to amend the Kentucky Constitution. Any change requires 60% of the members elected to each chamber (Ky. Const. § 256) and then ratification by voters at the next general election."
+    content: "Bills proposing to amend the Kentucky Constitution. A proposal needs three-fifths of the members elected to each chamber (60 in the House, 23 in the Senate), then approval by voters at the next general election for House members (Ky. Const. § 256)."
   },
 };
 
