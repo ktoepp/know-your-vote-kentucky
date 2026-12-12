@@ -144,8 +144,10 @@ export const MemberCard = React.memo(function MemberCard({
 
   const body = (
     <>
-      <Divider sx={{ mt: -0.5, mb: 1.75 }} />
-      <Stack spacing={1.75}>
+      {/* Tight rhythm: the email row is already 44px tall (copy button touch target),
+          so extra Stack/Divider spacing read as empty bands between sections. */}
+      <Divider sx={{ mt: -0.5, mb: 0.75 }} />
+      <Stack spacing={0.75}>
           {leg.email && (
             <Box
               sx={{
@@ -279,7 +281,7 @@ export const MemberCard = React.memo(function MemberCard({
             columnGap: 2.5,
             flexWrap: 'wrap',
             alignItems: 'center',
-            mt: 1.25,
+            mt: 0.25,
             pointerEvents: pointerPassthrough ? 'auto' : undefined,
           }}
         >
