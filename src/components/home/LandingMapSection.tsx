@@ -42,10 +42,10 @@ export function LandingMapSection() {
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) setMapInView(true);
       },
-      // Small runway so the tiles show up as the user scrolls in, but not so
-      // large it fires on initial render (400px would trigger on a ~640px
-      // mobile viewport since the section sits ~900px down the page).
-      { rootMargin: '100px 0px' },
+      // No runway: the section now sits just below the hero (~780px down on a
+      // ~660px phone viewport), so any positive margin would load the map on
+      // first render. Tiles start loading as soon as the section scrolls in.
+      { rootMargin: '0px' },
     );
     observer.observe(el);
     return () => observer.disconnect();
