@@ -192,6 +192,31 @@ FROM events WHERE event = 'my_legislators_opt_in' AND properties.action = 'on'
 GROUP BY first_touch ORDER BY opt_ins DESC
 ```
 
+### Landing page types (context)
+
+```sql
+-- landing-page-types: first $pageview route of KY human visitors, one period (edit all dates).
+WITH pv AS (SELECT person_id, timestamp AS t, coalesce(properties.$pathname, '') AS p,
+    (properties.$geoip_country_code = 'US' AND properties.$geoip_subdivision_1_code = 'KY') AS ky
+  FROM events WHERE event = '$pageview'
+    AND timestamp >= toDateTime('2026-10-20') AND timestamp < toDateTime('2026-11-05')
+    AND NOT (coalesce(properties.$current_url, '') ILIKE '%vercel.app%') AND person_id NOT IN COHORT 339637
+    -- E-auth-bot block here, same dates; E-internal: n/a (pre-WS7-02b)
+  ),
+f AS (SELECT person_id, argMin(p, t) AS first_path, max(ky) AS is_ky FROM pv GROUP BY person_id)
+SELECT multiIf(first_path = '/', '/',
+    match(first_path, '^/members/map/?$'), '/members/map',
+    match(first_path, '^/members/[^/]+/?$'), '/members/[slug]',
+    match(first_path, '^/members/?$'), '/members',
+    match(first_path, '^/bills/[^/]+'), '/bills/[slug]',
+    match(first_path, '^/bills/?$'), '/bills',
+    match(first_path, '^/committees/[^/]+'), '/committees/[slug]',
+    match(first_path, '^/meetings'), '/meetings',
+    match(first_path, '^/search'), '/search',
+    concat('/', splitByChar('/', first_path)[2])) AS route, count() AS persons
+FROM f WHERE is_ky = 1 GROUP BY route ORDER BY persons DESC LIMIT 12
+```
+
 ### Tier-1 handoff queries (no new events)
 
 ```sql
@@ -242,8 +267,14 @@ Query date 2026-11-05 for every PostHog cell. KPI-3 and PostHog retention show p
 | Sep 2026 | 371 | 92.5 | 2.5% (9/353) | 1.5% (13/884) | 12.9% (25/194; Sep 16–30 only) | n/a (`kpi-6` is point-in-time; see Citable figures) | 1 sent, 1 recipient | n/a (pre-WS7-09d, `kpi-9`) | 2026-11-05 |
 | Oct 1–6 2026 | 76 | n/a (`kpi-1`: no complete ISO week inside Oct 1–6) | n/a (`kpi-3`: no complete cohort week inside Oct 1–6) | n/a (`kpi-3-posthog`, same reason) | 21.1% (16/76) | n/a (`kpi-6` is point-in-time; see Citable figures) | n/a (`kpi-7` is monthly; Oct full month: 2 sent, 1 recipient) | n/a (pre-WS7-09d, `kpi-9`) | 2026-11-05 |
 | **Jun–Sep 2026 (baseline)** | 757 unique (KPI-2: 2,157) | — | 2.8% (22/796) | 1.3% (33/2,450) | — | — | — | — | 2026-11-05 |
+| Oct 2026 | 462 (KPI-2: 834) | 97 (weeks of Oct 5, 12, 19, 26: 80, 94, 100, 174) | 3.3% (14/419; cohorts Oct 5–26) | not run (12-12) | 24.2% (112/462) | n/a (`kpi-6` is point-in-time; see Citable figures) | 2 sent, 1 recipient (2026-11-05 run) | n/a (pre-WS7-09d, `kpi-9`) | 2026-12-12 |
+| **Election period Oct 20 → Nov 4 2026** | 469 | Oct 20–25 (Tue–Sun): 90 · week of Oct 26: 174 · Nov 2–4 (Mon–Wed): 214 | 3.8% (10/261; cohorts Oct 19 and 26) | not run (12-12) | 27.3% (128/469) | — | — | — | 2026-12-12 |
 
-Each month's KPI-1 applies E-auth-bot within that month, so the monthly figures do not sum to the Jun–Sep unique count. Later rows (Oct 2026 → Mar 2027 and the 2026-10-20 → 11-04 election period) are added by WS7-14 and WS7-12.
+Each month's KPI-1 applies E-auth-bot within that month, so the monthly figures do not sum to the Jun–Sep unique count. The October and election-period rows were added by WS7-14 on 2026-12-12 (late; due 11-10), so E-test drift applies (see Caveats). Later rows (Nov 2026 → Mar 2027) are added by WS7-11 and WS7-12.
+
+**Election-period landing pages** (`landing-page-types`, 2026-12-12): first `$pageview` route of the 469 Kentucky visitors. `/districts` and `/districts/[slug]` 148 · `/members/map` 106 · `/bills/[slug]` 78 · `/members/[slug]` 73 · `/members` 42. The rest: `/guides` 11, `/bills` 4, `/` 3, other 4.
+
+**Surveys (WS7-06, owner 2026-11-25).** Both PostHog surveys stopped 2026-11-25 16:52 UTC. The intent survey's planned 2026-11-04 stop was missed and its 200-response cap was never reached. Legislator page intent survey: shown 238, dismissed 85, answered 19: "Who my representatives are" 13, "What my representatives have been doing" 3, "How to contact my representatives" 3. PMF survey: shown 480, dismissed 135, answered 20; no score is reported.
 
 ## Citable figures
 
@@ -257,6 +288,11 @@ Funder and partner copy uses only these rows, with the "as of" date (WS7-03). Ke
 | 2026-11-05 | 12.9% | "About 1 in 8 Kentucky visitors in late September 2026 looked up their own legislators." | KPI-5, `kpi-5` (Sep 16 → Oct 1) |
 | 2026-11-05 | 2.8% | "About 3 in 100 first-time Kentucky visitors came back the next week (June–September 2026)." | KPI-3, `kpi-3` |
 | 2026-11-05 | 86.5% (655/757) | "Most Kentucky visitors (about 87%) found KYvKY through a search engine (June–September 2026)." | KPI-8, `kpi-8` (Jun 1 → Oct 1) |
+| 2026-12-12 | 462 | "About 460 people in Kentucky visited KYvKY in October 2026 (counted by browser, after removing bots and test accounts)." | KPI-1, `kpi-1` (Oct 1 → Nov 1) |
+| 2026-12-12 | 834 | "About 830 people in all visited KYvKY in October 2026 (counted by browser, after removing bots and test accounts)." | KPI-2, `kpi-2` (Oct 1 → Nov 1) |
+| 2026-12-12 | 174 | "In the last full week before the 2026 election, about 170 people in Kentucky visited KYvKY." | KPI-1, `kpi-1` (Oct 26 → Nov 2) |
+| 2026-12-12 | 214 | "In the three days through Election Day 2026 (Nov 2–4), about 210 people in Kentucky visited KYvKY." | KPI-1, `kpi-1` (Nov 2 → Nov 5) |
+| 2026-12-12 | 27.3% (128/469) | "About 1 in 4 Kentucky visitors in the two weeks before the 2026 election looked up their own legislators." | KPI-5, `kpi-5` (Oct 20 → Nov 5) |
 
 ## 2027 session measurement protocol (pre-registered)
 
@@ -288,7 +324,9 @@ Owner: WS7 (WS7-08). Values are filled by WS7-12 (monthly rows) and WS7-13 (2027
 
 **Retention-bet status** (filled by the owner on 2026-12-07):
 
-`Weekly email at the 2026-12-07 cut line: <shipped | shipped, signed-in only | deferred to W5>`
+`Weekly email at the 2026-12-07 cut line: deferred to W5` (none of WS7-09b, 09e, 09c or 09d had merged; confirmed by the owner 2026-12-12)
+
+The 2027 session is measured without a retention bet. KPI-6 weekly-email subscribers and KPI-9 are reported as n/a.
 
 - If deferred: `The 2027 session is measured without a retention bet. KPI-6 weekly-email subscribers and KPI-9 are reported as n/a.`
 - If signed-in only (WS7-09f did not ship): KPI-6 weekly-email subscribers count only visitors who opted in while logged in, and WS7-13 states this beside the figure.

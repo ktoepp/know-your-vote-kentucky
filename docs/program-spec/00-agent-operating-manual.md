@@ -319,7 +319,7 @@ In the **same PR**, edit your WP's row in `docs/program-spec/TRACKER.md`. This r
 
 If the tracker conflicts with another branch, rebase and resolve **only your own row**. Do not change any WP's Class: only the owner moves a WP between Core and Backlog.
 
-Write a decision note only when the WP says to. Until the decisions.md work from WS5 replaces it, append at most about 15 lines to the bottom of `decisions.md`, under the heading `## YYYY-MM-DD — WSn-NN: <title>`. Cover the decision, the options you rejected, and when to revisit it. Never edit earlier entries, because the file is append-only. Do not add entries to `TASKS.md`. The program spec is now the roadmap for the work it covers.
+Operational events (incidents, drills, monthly checks) go to `docs/ops/log.md` in its template, never to `decisions.md` or ADRs. Write a decision note only when the WP says to. Until the decisions.md work from WS5 replaces it, append at most about 15 lines to the bottom of `decisions.md`, under the heading `## YYYY-MM-DD — WSn-NN: <title>`. Cover the decision, the options you rejected, and when to revisit it. Never edit earlier entries, because the file is append-only. Do not add entries to `TASKS.md`. The program spec is now the roadmap for the work it covers.
 
 ## 9. When blocked or when the spec is wrong
 
