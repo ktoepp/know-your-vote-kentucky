@@ -35,7 +35,8 @@ on:
         default: '1'
   schedule:
     # Every 6h — conservative hash-gated sync (~2 LegiScan key requests per run: session list + master list raw).
-    # Vercel Cron owns the guaranteed daily bills sync (0 5 UTC); this adds intra-day freshness with no 05:00 overlap.
+    # Vercel Cron owns bill freshness (05:00, 10:00, 15:00 and 22:00 UTC). GitHub starts only about half of these
+    # runs, so this job is the backup sync and the home of the AI summary step, not the freshness guarantee.
     # :40 past, not :00 — keeps this off the minutes when other LegiScan callers
     # start (Vercel legislators 06:00 / votes 06:15, legislator-links Mon 12:00),
     # since each process throttles itself but they share one ~2 req/s key limit.

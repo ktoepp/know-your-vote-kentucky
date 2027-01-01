@@ -5,7 +5,7 @@ import * as Sentry from "@sentry/nextjs";
  * Vercel Cron hits App Router handlers; Sentry's automaticVercelMonitors
  * does not cover that yet, so we register check-ins here.
  */
-const VERCEL_SYNC_CRON_MONITORS: Record<
+export const VERCEL_SYNC_CRON_MONITORS: Record<
   string,
   {
     schedule: { type: "crontab"; value: string };
@@ -14,7 +14,7 @@ const VERCEL_SYNC_CRON_MONITORS: Record<
   }
 > = {
   bills: {
-    schedule: { type: "crontab", value: "0 5 * * *" },
+    schedule: { type: "crontab", value: "0 5,10,15,22 * * *" },
     maxRuntime: 8,
     checkinMargin: 5,
   },
