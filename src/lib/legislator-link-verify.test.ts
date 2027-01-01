@@ -103,6 +103,15 @@ describe("probeOnce", () => {
     assert.equal(calls.length, 1);
   });
 
+  test("an AWS WAF challenge is not a pass, even though its status is 202", async () => {
+    const headers = { get: (n: string) => (n.toLowerCase() === "x-amzn-waf-action" ? "challenge" : null) };
+    const { impl } = scriptedFetch([res(202, URL_A, { headers })]);
+    const r = await probeOnce(URL_A, impl);
+    assert.equal(r.ok, false);
+    assert.equal(r.botChallenge, true);
+    assert.equal(classifyLinkProbe({ field: "ballotpedia", url: URL_A, result: r }), "skip_bot_challenge");
+  });
+
   test("network errors on every method give status 0 with the error message", async () => {
     const { impl } = scriptedFetch([new Error("ECONNRESET"), new Error("ECONNRESET"), new Error("socket hang up")]);
     const r = await probeOnce(URL_A, impl);
@@ -160,6 +169,14 @@ describe("probeWithRetry", () => {
     assert.equal(s.count(), 3);
   });
 
+  test("retries a 403 from legislature.ky.gov, but not from other hosts", async () => {
+    for (const [url, attempts] of [["https://legislature.ky.gov/x", 3], [URL_A, 1]] as const) {
+      const s = sequence([{ ok: false, status: 403, finalUrl: url }]);
+      const r = await probeWithRetry(url, { probe: s.probe, sleep: async () => {}, random: noJitter });
+      assert.equal(r.attempts, attempts, url);
+    }
+  });
+
   test("a real 404 is not retried", async () => {
     const s = sequence([{ ok: false, status: 404, finalUrl: URL_A }]);
     const r = await probeWithRetry(URL_A, { probe: s.probe, sleep: async () => assert.fail("should not wait"), random: noJitter });
@@ -184,6 +201,14 @@ describe("makeHostCircuitBreaker", () => {
     assert.match(skipped.error ?? "", /slow\.example\.gov returned 2 transient results in a row/);
     assert.equal(classifyLinkProbe({ field: "lrc_profile_url", url: "https://slow.example.gov/3", result: skipped }), "skip_transient");
     assert.equal(b.openFor("https://other.example.gov/1"), null);
+  });
+
+  test("a run of 403s from legislature.ky.gov opens the breaker", () => {
+    const b = makeHostCircuitBreaker(2);
+    const refused: LinkProbeResult = { ok: false, status: 403, finalUrl: "" };
+    b.record("https://legislature.ky.gov/1", refused);
+    b.record("https://legislature.ky.gov/2", refused);
+    assert.ok(b.openFor("https://legislature.ky.gov/3"));
   });
 
   test("a 404 or a success resets the streak, so real broken links keep being probed", () => {
@@ -212,6 +237,14 @@ describe("classifyLinkProbe", () => {
     for (const status of [0, 408, 429, 500, 502, 503, 504]) {
       assert.equal(verdict("lrc_profile_url", "https://legislature.ky.gov/x", status), "skip_transient", `status ${status}`);
     }
+  });
+
+  test("a 403 from legislature.ky.gov is a warning; its 404 and 410 still fail", () => {
+    const lrc = "https://legislature.ky.gov/Legislators/Pages/Legislator-Profile.aspx?DistrictNumber=116";
+    assert.equal(verdict("lrc_profile_url", lrc, 403), "skip_transient");
+    assert.equal(verdict("lrc_profile_url", lrc, 404), "fail");
+    assert.equal(verdict("lrc_profile_url", lrc, 410), "fail");
+    assert.equal(verdict("lrc_profile_url", "https://legislature.ky.gov.example.com/x", 403), "fail");
   });
 
   test("bot blocks: social hosts and LegiScan HTML are warnings; the same status elsewhere fails", () => {
@@ -296,6 +329,16 @@ describe("report output", () => {
   test("warnings are capped with a pointer to the JSON report", () => {
     const many = Array.from({ length: 30 }, (_, i): LinkReportRow => ({ ...rows[2]!, url: `https://legislature.ky.gov/${i}` }));
     assert.match(formatLinkReport(many, 25), /…and 5 more in the JSON report\./);
+  });
+
+  test("bot challenges get one line per host and don't use up the warning cap", () => {
+    const challenged = Array.from({ length: 30 }, (_, i): LinkReportRow => ({
+      ...rows[3]!, url: `https://ballotpedia.org/${i}`, status: 202, verdict: "skip_bot_challenge",
+    }));
+    const text = formatLinkReport([...challenged, rows[2]!], 25);
+    assert.match(text, /Warnings \(1\)/);
+    assert.match(text, /Not verified: 30 ballotpedia\.org links/);
+    assert.doesNotMatch(text, /more in the JSON report/);
   });
 
   test("one ::error annotation per broken link, with workflow-command escaping", () => {

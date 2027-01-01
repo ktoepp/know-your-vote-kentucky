@@ -9,6 +9,11 @@
  *   retried with exponential backoff plus jitter, waiting at least as long as `Retry-After`
  *   (capped). A link still transient after the last attempt is a warning, never a failure,
  *   because a host throttle or outage says nothing about whether the page exists.
+ * - 403 from `legislature.ky.gov` is treated the same way: its public profile pages briefly refuse
+ *   automated requests (2026-12-28: 2 of 138 returned 403, and all loaded the next day).
+ *   A 403 from any other host still fails.
+ * - A bot challenge (AWS WAF's `x-amzn-waf-action` header, e.g. Ballotpedia's empty 202) is a
+ *   warning, not a pass: the server sends it for any path, so it doesn't show the page exists.
  * - A 4xx answer to HEAD is re-asked with GET before it counts, since some servers answer
  *   HEAD wrongly. A 4xx that GET confirms (404, 410, 400, …) fails.
  * - 401/403/429/999 from known bot-blocking social hosts are warnings (social probes are opt-in).
@@ -35,6 +40,8 @@ export interface LinkProbeResult {
   retryAfterMs?: number;
   /** Probe attempts made (1 = no retry). */
   attempts?: number;
+  /** The server sent a bot challenge instead of the page: un-verifiable, neither OK nor broken. */
+  botChallenge?: boolean;
   /** LegiScan API refused the call because the monthly quota is on sync hold: un-verifiable, not broken. */
   quotaHold?: boolean;
 }
@@ -67,6 +74,22 @@ export function isTransientStatus(status: number): boolean {
   return status === 0 || status === 408 || status === 429 || (status >= 500 && status <= 599);
 }
 
+/** Hosts whose 403 means "refusing automated requests right now", not "this page is gone". */
+const THROTTLING_403_HOSTS = new Set(['legislature.ky.gov']);
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
+/** `isTransientStatus`, plus a 403 from a host known to use it for throttling. */
+export function isTransientForUrl(url: string, status: number): boolean {
+  return isTransientStatus(status) || (status === 403 && THROTTLING_403_HOSTS.has(hostOf(url)));
+}
+
 /** `Retry-After` as milliseconds from `nowMs`: delta-seconds or an HTTP date. Undefined when absent or unparseable. */
 export function parseRetryAfterMs(value: string | null | undefined, nowMs = Date.now()): number | undefined {
   const raw = (value ?? '').trim();
@@ -89,12 +112,14 @@ function requestInit(method: 'HEAD' | 'GET', timeoutMs: number, extraHeaders?: R
 function toResult(requested: string, res: ProbeResponse): LinkProbeResult {
   const finalUrl = res.url || requested;
   const retryAfterMs = parseRetryAfterMs(res.headers?.get('retry-after'));
+  const botChallenge = Boolean(res.headers?.get('x-amzn-waf-action'));
   return {
-    ok: res.status >= 200 && res.status < 400,
+    ok: !botChallenge && res.status >= 200 && res.status < 400,
     status: res.status,
     finalUrl,
     ...(res.redirected || finalUrl !== requested ? { redirected: true } : {}),
     ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
+    ...(botChallenge ? { botChallenge } : {}),
   };
 }
 
@@ -135,7 +160,7 @@ export async function probeOnce(
 }
 
 /**
- * Probe with retries: transient results (see `isTransientStatus`) are retried up to
+ * Probe with retries: transient results (see `isTransientForUrl`) are retried up to
  * `maxAttempts` with exponential backoff plus jitter, never waiting less than the server's
  * `Retry-After` nor more than `MAX_RETRY_WAIT_MS`. Definitive results return at once.
  */
@@ -157,7 +182,7 @@ export async function probeWithRetry(
 
   let result = await probe(url);
   let attempts = 1;
-  while (attempts < maxAttempts && !result.ok && isTransientStatus(result.status)) {
+  while (attempts < maxAttempts && !result.ok && !result.botChallenge && isTransientForUrl(url, result.status)) {
     const backoff = baseMs * 2 ** (attempts - 1) + Math.floor(random() * 400);
     await sleep(Math.min(MAX_RETRY_WAIT_MS, Math.max(backoff, result.retryAfterMs ?? 0)));
     result = await probe(url);
@@ -174,13 +199,6 @@ export async function probeWithRetry(
  */
 export function makeHostCircuitBreaker(threshold = 5) {
   const streak = new Map<string, number>();
-  const hostOf = (url: string) => {
-    try {
-      return new URL(url).hostname.toLowerCase();
-    } catch {
-      return '';
-    }
-  };
   return {
     /** A transient result to record instead of probing, or null to probe as normal. */
     openFor(url: string): LinkProbeResult | null {
@@ -196,7 +214,7 @@ export function makeHostCircuitBreaker(threshold = 5) {
     },
     record(url: string, result: LinkProbeResult): void {
       const host = hostOf(url);
-      if (!result.ok && isTransientStatus(result.status)) streak.set(host, (streak.get(host) ?? 0) + 1);
+      if (!result.ok && !result.botChallenge && isTransientForUrl(url, result.status)) streak.set(host, (streak.get(host) ?? 0) + 1);
       else streak.set(host, 0);
     },
   };
@@ -221,29 +239,25 @@ export type LinkVerdict =
   | 'skip_legiscan_html_403'
   | 'skip_legiscan_quota'
   | 'skip_social_bot_block'
+  | 'skip_bot_challenge'
   | 'skip_transient';
 
 /** Decide what one probe result means for the job: pass, fail, or a warning (`skip_*`). */
 export function classifyLinkProbe(input: {
   field: LinkFieldKey;
   url: string;
-  result: Pick<LinkProbeResult, 'ok' | 'status' | 'quotaHold'>;
+  result: Pick<LinkProbeResult, 'ok' | 'status' | 'quotaHold' | 'botChallenge'>;
   strictLegiscan?: boolean;
 }): LinkVerdict {
   const { field, url, result } = input;
   if (result.ok) return 'ok';
   if (result.quotaHold) return 'skip_legiscan_quota';
+  if (result.botChallenge) return 'skip_bot_challenge';
   if (field === 'legiscan' && result.status === 403 && !input.strictLegiscan) return 'skip_legiscan_html_403';
   if (field === 'external_social' && [401, 403, 429, 999].includes(result.status)) {
-    let host = '';
-    try {
-      host = new URL(url).hostname.toLowerCase().replace(/^www\./, '');
-    } catch {
-      // unparseable URL: not a known social host
-    }
-    if (BOT_BLOCKING_SOCIAL_HOSTS.has(host)) return 'skip_social_bot_block';
+    if (BOT_BLOCKING_SOCIAL_HOSTS.has(hostOf(url).replace(/^www\./, ''))) return 'skip_social_bot_block';
   }
-  if (isTransientStatus(result.status)) return 'skip_transient';
+  if (isTransientForUrl(url, result.status)) return 'skip_transient';
   return 'fail';
 }
 
@@ -259,6 +273,7 @@ export type LinkReportRow = {
 
 const SKIP_LABEL: Record<Exclude<LinkVerdict, 'ok' | 'fail'>, string> = {
   skip_transient: 'server unavailable or rate-limited after retries',
+  skip_bot_challenge: 'bot challenge',
   skip_social_bot_block: 'social host blocks bots',
   skip_legiscan_html_403: 'LegiScan HTML blocks bots',
   skip_legiscan_quota: 'LegiScan quota on hold',
@@ -270,11 +285,20 @@ function urlCell(r: LinkReportRow): string {
 
 /**
  * Plain-text block for the job log: every failing URL with its status (these fail the job),
- * then warnings (up to `maxWarnings`; the JSON report has the rest).
+ * then warnings (up to `maxWarnings`; the JSON report has the rest). Bot challenges cover a whole
+ * host at a time, so they get one line per host rather than crowding out the other warnings.
  */
 export function formatLinkReport(rows: LinkReportRow[], maxWarnings = 25): string {
   const failures = rows.filter((r) => r.verdict === 'fail');
-  const warnings = rows.filter((r) => r.verdict !== 'ok' && r.verdict !== 'fail');
+  const challengedByHost = new Map<string, number>();
+  for (const r of rows) {
+    if (r.verdict !== 'skip_bot_challenge') continue;
+    const host = hostOf(r.url);
+    challengedByHost.set(host, (challengedByHost.get(host) ?? 0) + 1);
+  }
+  const warnings = rows.filter(
+    (r) => r.verdict !== 'ok' && r.verdict !== 'fail' && r.verdict !== 'skip_bot_challenge',
+  );
   const lines: string[] = [];
   if (failures.length > 0) {
     lines.push(`Broken links (${failures.length}) — these fail the job:`);
@@ -293,6 +317,9 @@ export function formatLinkReport(rows: LinkReportRow[], maxWarnings = 25): strin
     if (warnings.length > maxWarnings) {
       lines.push(`  …and ${warnings.length - maxWarnings} more in the JSON report.`);
     }
+  }
+  for (const [host, n] of challengedByHost) {
+    lines.push(`Not verified: ${n} ${host} link${n === 1 ? '' : 's'} (the site answers automated checks with a bot challenge).`);
   }
   return lines.join('\n');
 }

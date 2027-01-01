@@ -344,12 +344,14 @@ async function main() {
   const skippedLegiscan403 = count('skip_legiscan_html_403');
   const skippedLegiscanQuota = count('skip_legiscan_quota');
   const skippedSocialBlock = count('skip_social_bot_block');
+  const skippedBotChallenge = count('skip_bot_challenge');
   const skippedTransient = count('skip_transient');
 
   const VERIFIER_NOTE: Partial<Record<LinkVerdict, string>> = {
     skip_legiscan_html_403: 'legiscan_html_403_exempt',
     skip_legiscan_quota: 'legiscan_quota_hold_exempt',
     skip_social_bot_block: 'social_host_bot_block_exempt',
+    skip_bot_challenge: 'bot_challenge_unverified',
     skip_transient: 'transient_server_unavailable_exempt',
   };
 
@@ -360,9 +362,10 @@ async function main() {
     skippedLegiscanQuota > 0 ? ` | LegiScan API skipped (monthly quota on sync hold): ${skippedLegiscanQuota}` : '';
   const socialNote =
     skippedSocialBlock > 0 ? ` | Social hosts skipped (401/403/429 bot block): ${skippedSocialBlock}` : '';
+  const challengeNote = skippedBotChallenge > 0 ? ` | Not verified (bot challenge): ${skippedBotChallenge}` : '';
   const transientNote =
     skippedTransient > 0
-      ? ` | Transient skipped (5xx/429/timeout after ${MAX_PROBE_ATTEMPTS} tries — server unavailable, not a dead link): ${skippedTransient}`
+      ? ` | Transient skipped (5xx/429/timeout/LRC 403 after ${MAX_PROBE_ATTEMPTS} tries — server unavailable, not a dead link): ${skippedTransient}`
       : '';
   const apiNote =
     useLegiscanApi && legApiN > 0
@@ -370,7 +373,7 @@ async function main() {
       : !useLegiscanApi && table.some((t) => t.field === 'legiscan')
         ? ' | LegiScan: set LEGISCAN_API_KEY to validate people_id via API (public HTML often 403).'
         : '';
-  const summaryLine = `Legislators: ${rows.length} | Link checks: ${table.length} (${uniqueUrls.length} unique HTTP URLs) | Failed: ${failed}${skipNote}${quotaNote}${socialNote}${transientNote}${apiNote}`;
+  const summaryLine = `Legislators: ${rows.length} | Link checks: ${table.length} (${uniqueUrls.length} unique HTTP URLs) | Failed: ${failed}${skipNote}${quotaNote}${socialNote}${challengeNote}${transientNote}${apiNote}`;
 
   const reportRows: LinkReportRow[] = table.map((t) => ({
     name: t.name,
@@ -390,6 +393,7 @@ async function main() {
       skippedLegiscan403,
       skippedLegiscanQuota,
       skippedSocialBlock,
+      skippedBotChallenge,
       skippedTransient,
       strictLegiscan,
       probeSocial,
@@ -419,7 +423,8 @@ async function main() {
     console.log(
       'Legend: STAT = HTTP status (or 200 for LegiScan API OK). OK = yes if 2xx–3xx. ' +
         'LegiScan **skip** = public legiscan.com returned 403 to automated HTTP (Cloudflare); the store link may still work in a browser. ' +
-        '**skip** on a 5xx/429/status-0 = server was unavailable/throttled after retries (transient), not a dead link. ' +
+        '**skip** on a 5xx/429/status-0, or a 403 from legislature.ky.gov = server was unavailable/throttled after retries (transient), not a dead link. ' +
+        '**skip** on a 202 = the site sent a bot challenge, so the link was not verified. ' +
         'With LEGISCAN_API_KEY, LegiScan rows use the API instead of public HTML. ' +
         'Use --http-legiscan-only to force HTTP probes only.\n',
     );
@@ -468,6 +473,7 @@ async function main() {
     skippedLegiscan403,
     skippedLegiscanQuota,
     skippedSocialBlock,
+    skippedBotChallenge,
     skippedTransient,
     failures,
     fromCli: true,
