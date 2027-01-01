@@ -1,6 +1,6 @@
 # Architecture map
 
-A visual orientation to the KYvKY codebase. Keep this file high-level — for current work, see [TASKS.md](../TASKS.md); for rationale, see [decisions.md](../decisions.md).
+A visual orientation to the KYvKY codebase. Keep this file high-level — for current work, see [TASKS.md](../TASKS.md); for rationale, see [decisions.md](../decisions.md); for nonfunctional requirements and design trade-offs, see [system-design.md](system-design.md).
 
 ## Data flow
 
@@ -36,7 +36,7 @@ A visual orientation to the KYvKY codebase. Keep this file high-level — for cu
              │
              ▼
 ┌──────────────────────────────────────────────────────────────────────────┐
-│  Supabase / Postgres  (supabase/migrations/001–029)                      │
+│  Supabase / Postgres  (supabase/migrations/001–058)                      │
 │  ──────────────────────────────────────────────────                      │
 │  Civic data:    ky_bills, ky_legislators, ky_votes, ky_committees,       │
 │                 ky_committee_calendar_*, ky_committee_materials          │
@@ -95,7 +95,7 @@ src/app/
 │
 └── /api                       Route handlers — see README "API endpoints"
     ├── bills/             ├── committees/[id]/follow    ├── cron/notify
-    ├── search             ├── intelligence              ├── cron/health-check
+    ├── search             │                             ├── cron/health-check
     ├── roster/active      ├── sync (+ ?source=…)        ├── webhooks/resend
     ├── geo/               ├── unsubscribe/[token]       └── lrc/
     └── me/                (account, activity, digest-history, export,
@@ -129,9 +129,9 @@ src/
 │   ├── supabase/                     SSR/middleware Supabase clients
 │   ├── tooltipContent.ts             Educational tooltip + glossary content
 │   └── theme.ts, ui-tokens.ts        MUI theme + shared layout tokens
-└── middleware.ts     Supabase session refresh on auth-relevant routes
+└── proxy.ts          Supabase session refresh on auth-relevant routes
 
-supabase/migrations/   001 → 029 (apply in order; see TASKS.md operator checklist)
+supabase/migrations/   001 → 058 (apply in order; see TASKS.md operator checklist)
 scripts/               One-off + cron CLI tools (tsx)
 docs/specs/            Feature specs (follow-bills, committee-calendar)
 docs/reference/        UX reference (Bill Watch screenshots, mappings)
@@ -144,7 +144,7 @@ docs/legacy-npm-deps/  Heavy deps removed from root; manifest to copy into optio
 Browser
   │ login (Supabase Auth, cookie session)
   ▼
-src/middleware.ts ── shouldRefreshSupabaseSession ──► Supabase
+src/proxy.ts ── shouldRefreshSupabaseSession ──► Supabase
   │ (skips anonymous public routes)
   ▼
 Page or /api/me/* ── Bearer JWT ──► RLS-scoped query

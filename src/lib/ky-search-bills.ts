@@ -12,6 +12,22 @@ import { KY_BILL_SEARCH_SELECT } from '@/lib/ky-bill-search-select';
 import { parseKyBillSessionParam } from '@/lib/ky-bills-browse-url';
 
 /**
+ * Whether `fragment` can be a substring of any bill number (two or three letters, then digits).
+ * "PROPERTYTAXRELIEF" cannot, so scanning every bill number for it is wasted work.
+ */
+export function couldMatchKyBillNumber(fragment: string): boolean {
+  return fragment !== '' && /^[A-Z]{0,3}\d*$/i.test(fragment);
+}
+
+/** Whether `q` can be a substring of a session label such as "2026 Regular Session". */
+export function couldMatchKySessionName(q: string): boolean {
+  const needle = q.trim().toLowerCase();
+  if (/[%_\\]/.test(needle)) return true; // LIKE wildcards: let the database decide.
+  const withoutYear = needle.replace(/^\d{1,4}(?=\s|$)/, '0');
+  return ['regular', 'special'].some((t) => `0 ${t} session`.includes(withoutYear)) || /^\d{1,4}$/.test(needle);
+}
+
+/**
  * Set after PostgREST reports `legiscan_subjects_search` missing (migration 015 not applied or schema stale).
  * Avoids issuing the same doomed filter on every search in this Node/browser process until restart.
  */
@@ -398,15 +414,28 @@ function compareSessionsDescKy(a: KYBill, b: KYBill): number {
  * (avoids PostgREST `.or()` comma-splitting on queries like "Effective Dates, Emergency"),
  * LegiScan `legiscan_subjects_search` (`ilike`),
  * plus exact match on curated `topics[]` (homepage/chip UX).
+ *
+ * One failed query (usually a statement timeout) does not fail the search: the rows the others
+ * found are returned and `onPartial` is called. If a query failed and nothing was found, this
+ * throws, because "no results" would be a claim we cannot support.
  */
 export async function fetchKyBillsMatchingSearch(
   supabase: SupabaseClient,
   q: string,
   limit = 20,
   filters: KyBillSearchFilters = {},
+  onPartial?: (failure: unknown) => void,
 ): Promise<KYBill[]> {
   const safe = q.trim();
   if (!safe) return [];
+
+  /** First query that failed for a real reason (not a missing migration). */
+  let legFailure: { error: unknown } | null = null;
+  const rowsOrNull = (res: { data: KYBill[] | null; error: unknown }): KYBill[] | null => {
+    if (!res.error) return res.data;
+    legFailure ??= { error: res.error };
+    return null;
+  };
 
   const hasPostFilters = Boolean(
     filters.chamber ||
@@ -448,6 +477,16 @@ export async function fetchKyBillsMatchingSearch(
     if (digitsOnlyNumberRes.error) throw digitsOnlyNumberRes.error;
     merged = (digitsOnlyNumberRes.data as KYBill[] | null) ?? [];
   } else {
+    // Full-text and popular-name lookups don't depend on each other, so start both at once.
+    const popularNamePromise =
+      safe.length >= 3 && !omitKyBillsPopularNameRpc
+        ? Promise.resolve(
+            supabase
+              .rpc('ky_bills_popular_name_search', { search_query: safe, max_rows: mergeCap })
+              .select(KY_BILL_SEARCH_SELECT),
+          )
+        : null;
+
     let ftsRows: KYBill[] | null = null;
     if (safe.length >= 2 && !omitKyBillsPlainSearchRpc) {
       // Vertical filter keeps the stored `search_vector` column (migration 040) out of the payload.
@@ -465,11 +504,14 @@ export async function fetchKyBillsMatchingSearch(
               '[ky-search-bills] ky_bills_plain_search RPC unavailable (run migrations 017+018 or reload schema). Falling back to ilike legs only until restart.',
             );
           }
-        } else if (process.env.NODE_ENV === 'development') {
-          console.warn(
-            '[ky-search-bills] ky_bills_plain_search RPC failed (FTS leg skipped); ilike legs still apply.',
-            ftsRes.error.message ?? ftsRes.error,
-          );
+        } else {
+          legFailure ??= { error: ftsRes.error };
+          if (process.env.NODE_ENV === 'development') {
+            console.warn(
+              '[ky-search-bills] ky_bills_plain_search RPC failed (FTS leg skipped); ilike legs still apply.',
+              ftsRes.error.message ?? ftsRes.error,
+            );
+          }
         }
       } else {
         ftsRows = (ftsRes.data as KYBill[] | null) ?? null;
@@ -480,10 +522,8 @@ export async function fetchKyBillsMatchingSearch(
     // (migration 044). FTS can't reach names like "C.R.O.W.N. Act" or "J.E. Jones …", so this
     // leg backfills them; the client scorer below then boosts a matched name to the top.
     let popularNameRows: KYBill[] | null = null;
-    if (safe.length >= 3 && !omitKyBillsPopularNameRpc) {
-      const pnRes = await supabase
-        .rpc('ky_bills_popular_name_search', { search_query: safe, max_rows: mergeCap })
-        .select(KY_BILL_SEARCH_SELECT);
+    if (popularNamePromise) {
+      const pnRes = await popularNamePromise;
       if (pnRes.error) {
         if (isMissingKyBillsPopularNameRpc(pnRes.error)) {
           omitKyBillsPopularNameRpc = true;
@@ -492,11 +532,14 @@ export async function fetchKyBillsMatchingSearch(
               '[ky-search-bills] ky_bills_popular_name_search RPC unavailable (run migration 044 or reload schema). Skipping popular-name leg until restart.',
             );
           }
-        } else if (process.env.NODE_ENV === 'development') {
-          console.warn(
-            '[ky-search-bills] ky_bills_popular_name_search RPC failed (popular-name leg skipped).',
-            pnRes.error.message ?? pnRes.error,
-          );
+        } else {
+          legFailure ??= { error: pnRes.error };
+          if (process.env.NODE_ENV === 'development') {
+            console.warn(
+              '[ky-search-bills] ky_bills_popular_name_search RPC failed (popular-name leg skipped).',
+              pnRes.error.message ?? pnRes.error,
+            );
+          }
         }
       } else {
         popularNameRows = (pnRes.data as KYBill[] | null) ?? null;
@@ -504,7 +547,8 @@ export async function fetchKyBillsMatchingSearch(
     }
 
     const supplemental: Array<PromiseLike<{ data: KYBill[] | null; error: unknown }>> = [];
-    if (compactDesignation) {
+    const queryBillNumbers = couldMatchKyBillNumber(compactDesignation);
+    if (queryBillNumbers) {
       supplemental.push(
         base()
           .ilike('bill_number', `%${compactDesignation}%`)
@@ -537,7 +581,7 @@ export async function fetchKyBillsMatchingSearch(
         base().ilike('ai_summary', likePattern).order('session', { ascending: false }).limit(mergeCap),
         base().ilike('last_action', likePattern).order('session', { ascending: false }).limit(mergeCap),
       );
-      if (safe.length >= 3) {
+      if (safe.length >= 3 && couldMatchKySessionName(safe)) {
         supplemental.push(
           base().ilike('session', likePattern).order('session', { ascending: false }).limit(mergeCap),
         );
@@ -552,14 +596,12 @@ export async function fetchKyBillsMatchingSearch(
     const ilikeFallbackRows: (KYBill[] | null)[] = [];
 
     let idx = 0;
-    if (compactDesignation) {
+    if (queryBillNumbers) {
       const res = supplementResults[idx++]!;
-      if (res.error) throw res.error;
-      billNumberCompactRows = res.data;
+      billNumberCompactRows = rowsOrNull(res);
     }
     if (queryLegiscanSubjects) {
       const res = supplementResults[idx++]!;
-      if (res.error && !isMissingLegiscanSubjectsSearchColumn(res.error)) throw res.error;
       if (res.error && isMissingLegiscanSubjectsSearchColumn(res.error)) {
         omitLegiscanSubjectSearchFilter = true;
         if (process.env.NODE_ENV === 'development') {
@@ -568,18 +610,16 @@ export async function fetchKyBillsMatchingSearch(
           );
         }
       } else {
-        legiscanSubjectRows = res.data;
+        legiscanSubjectRows = rowsOrNull(res);
       }
     }
     {
       const res = supplementResults[idx++]!;
-      if (res.error) throw res.error;
-      topicRows = res.data;
+      topicRows = rowsOrNull(res);
     }
     while (idx < supplementResults.length) {
       const res = supplementResults[idx++]!;
-      if (res.error) throw res.error;
-      ilikeFallbackRows.push(res.data);
+      ilikeFallbackRows.push(rowsOrNull(res));
     }
 
     merged = mergeUniqueByIdAllChunks<KYBill>(
@@ -604,6 +644,12 @@ export async function fetchKyBillsMatchingSearch(
   }
   if (filters.session) {
     merged = merged.filter((b) => b.session === filters.session);
+  }
+
+  const failure = legFailure as { error: unknown } | null;
+  if (failure) {
+    if (merged.length === 0) throw failure.error;
+    onPartial?.(failure.error);
   }
 
   const rankingTokens = relevanceTokensFromQuery(safe);

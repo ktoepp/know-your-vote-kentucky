@@ -2,11 +2,8 @@ import type { Metadata } from 'next';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { getMemberProfilePageContext } from '@/lib/member-profile';
 import { getCivicDataSessionName } from '@/lib/ky-sessions';
-import {
-  fetchSponsoredBillsForLegislator,
-  fetchMemberVoteRecord,
-  fetchMemberSessionsForLegislator,
-} from '@/lib/member-profile-data';
+import { fetchSponsoredBillsForLegislator } from '@/lib/member-profile-data';
+import { getMemberSessions, getMemberVoteRecord } from '@/lib/member-profile-cache';
 import { fetchCommitteeAssignmentsForLegislator } from '@/lib/ky-member-committees';
 import { fetchKyCommittees } from '@/lib/ky-committee-data';
 import { MemberProfileView } from '@/components/members/MemberProfileView';
@@ -75,7 +72,7 @@ export default async function MemberProfilePage({ params, searchParams }: PagePr
     permanentRedirect(memberProfilePath(leg));
   }
 
-  const sessionOptions = await fetchMemberSessionsForLegislator(leg);
+  const sessionOptions = await getMemberSessions(leg);
   // Honour ?session= only when it's one the member actually has activity in; otherwise default to the newest.
   const sessionName =
     requestedSession && sessionOptions.includes(requestedSession)
@@ -84,7 +81,7 @@ export default async function MemberProfilePage({ params, searchParams }: PagePr
   const committees = await fetchKyCommittees();
   const [sponsoredBills, voteRecord, committeeAssignments] = await Promise.all([
     fetchSponsoredBillsForLegislator(leg, { sessionName, limit: 30 }),
-    fetchMemberVoteRecord(leg, { sessionName, maxRows: 200, recentLimit: 8 }),
+    getMemberVoteRecord(leg, { sessionName, maxRows: 200, recentLimit: 8 }),
     fetchCommitteeAssignmentsForLegislator(leg, committees),
   ]);
   const path = memberProfilePath(leg);
