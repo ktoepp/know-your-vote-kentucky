@@ -118,6 +118,10 @@ describe("evidenceInSource", () => {
     assert.ok(evidenceInSource("the tulip poplar are named the state trees", source));
     assert.ok(!evidenceInSource("the tulip poplar will be named the state trees", source));
   });
+  test("checks each part of a shortened quote", () => {
+    assert.ok(evidenceInSource("Kentucky coffeetree and the tulip poplar ... shall pay twenty-five dollars", source));
+    assert.ok(!evidenceInSource("Kentucky coffeetree and the tulip poplar ... must pay twenty-five dollars", source));
+  });
   test("rejects a paraphrase, a short quote and no quote", () => {
     assert.ok(!evidenceInSource("nurseries must pay twenty-five dollars", source));
     assert.ok(!evidenceInSource("A nursery", source));

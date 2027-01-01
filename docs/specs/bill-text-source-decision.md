@@ -59,4 +59,22 @@ These figures come from character counts. They include long bills read in full: 
 
 20 of 20 summaries were written from bill text for $1.65. Every sentence was compared with a quote from its bill: 7 matched, 7 stated something wrong, and 6 had a smaller wording problem. The first evaluation's largest errors were gone. What remained were single details, such as "may" for "shall" (SB 22), a deadline applied to the wrong people (HB 895), a dollar amount tied to the wrong purpose (SB 197) and a scope the bill does not have (HB 500).
 
-Two changes followed. Summaries are shorter, at most 3 sentences and 75 words. A second call then checks each sentence against the bill, with word-for-word quotes, and corrects or drops it. Code drops any sentence whose quotes are not in the bill, and a summary that was not checked is never stored. The real model has not run these changes yet.
+Two changes followed. Summaries are shorter, at most 3 sentences and 75 words. A second call then checks each sentence against the bill, with word-for-word quotes, and corrects or drops it. Code drops any sentence whose quotes are not in the bill, and a summary that was not checked is never stored.
+
+## Third evaluation (2027-01-01, dry run, nothing saved)
+
+19 of 20 summaries for $2.54. It did not pass. HB 876 still joined two rules. The new check also dropped the main point of some bills (SB 66, HB 904) because it rejected quotes of amended law that left out the deleted words. Quotes now match with or without deleted words, a summary that loses its lead sentence is not used, the check covers the "Who it may affect" line, and code keeps at most 3 sentences.
+
+## Fourth evaluation (2027-01-01, dry run, nothing saved)
+
+18 of 20 summaries for $2.50. Of 38 sentences, 29 were supported, 8 had a minor wording problem and 1 was wrong. Of 16 audience lines, 11 were supported, 4 minor and 1 wrong.
+
+- **SB 66:** says the bill "limits when" refusing a preliminary breath test can be used against a driver. The bill says it can never be used.
+- **SB 76:** the audience line names counties of 500,000 or more. The counties affected are those of 300,000 to 499,999, which lose the option.
+- **SB 197, HB 757:** no summary, because a quote was reworded or shortened with "...". Shortened quotes are now checked part by part.
+
+This does not meet the owner's condition that no summary states something its bill does not.
+
+## Check of the live v1 summaries (2027-01-01)
+
+The same kind of check ran on the live summaries of 142 enacted 2026 bills that changed after introduction (about $8.60 with a trial run): 47 wrong (one by mistake), 77 misleading, 17 minor, 1 supported. The owner chose to hide 123 of them.

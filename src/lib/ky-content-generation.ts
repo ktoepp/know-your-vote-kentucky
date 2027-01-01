@@ -302,8 +302,11 @@ const withoutDeletions = (s: string) => s.replace(/\[[^[\]]*\]/g, ' ');
 /**
  * True when `quote` appears word for word in `source`. A quote may include the words the
  * bill deletes, as the text prints them, or skip them, as the amended law will read.
+ * Where it skips words with "...", every part must pass on its own.
  */
 export function evidenceInSource(quote: string | null, source: string): boolean {
+  const parts = (quote ?? '').split(/\.{3}|…/).filter((part) => /[\p{L}\p{N}]/u.test(part));
+  if (parts.length > 1) return parts.every((part) => evidenceInSource(part, source));
   if ((quote ?? '').trim().length < MIN_EVIDENCE_CHARS) return false;
   const q = evidenceWords(quote ?? '');
   return (
