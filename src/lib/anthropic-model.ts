@@ -14,11 +14,19 @@ export const KY_DEFAULT_ANTHROPIC_MODEL =
   process.env.ANTHROPIC_MODEL?.trim() || 'claude-sonnet-4-6';
 
 /**
+ * Model for bill summaries written from bill text, and for checking them. Separate from the
+ * default because its requests differ: thinking is always on, tools cannot be forced, and
+ * `temperature` is rejected.
+ */
+export const KY_BILL_SUMMARY_MODEL = 'claude-sonnet-5-6';
+
+/**
  * List prices in USD per million tokens, for per-run spend limits. Checked 2027-01-01 at
  * https://platform.claude.com/docs/en/about-claude/pricing. Add an entry when the model changes.
  */
 export const ANTHROPIC_PRICES_USD_PER_MTOK: Record<string, { input: number; output: number }> = {
   'claude-sonnet-4-6': { input: 3, output: 15 },
+  'claude-sonnet-5-6': { input: 2, output: 10 },
 };
 
 /** What a cached prompt prefix costs next to normal input, for 5-minute caching. */

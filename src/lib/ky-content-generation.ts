@@ -10,9 +10,10 @@ import type {
   KYExecutiveOrder,
   KYSchoolBoardItem,
 } from '@/types/kentucky';
-import { KY_DEFAULT_ANTHROPIC_MODEL, estimateAnthropicCallUsd } from './anthropic-model';
+import { KY_BILL_SUMMARY_MODEL, KY_DEFAULT_ANTHROPIC_MODEL, estimateAnthropicCallUsd } from './anthropic-model';
 import { AUDIENCE_CLAUSE_LABEL } from './ai-summary-basis';
 import { ADDED_CLOSE, ADDED_OPEN } from './bill-text-markers';
+import { quoteShowsChange } from './bill-text-changes';
 
 /** Model used for all KY plain-language content generation. Exported so backfills can record provenance. */
 export const KY_CONTENT_MODEL = KY_DEFAULT_ANTHROPIC_MODEL;
@@ -125,15 +126,15 @@ const BILL_SUMMARY_TOOL = 'record_bill_summary';
 const FACT_CHECK_TOOL = 'record_fact_check';
 const VERDICT_TOOL = 'record_verdicts';
 const VERDICTS = ['supported', 'minor', 'wrong'];
-const DRAFT_MAX_TOKENS = 800;
-const FACT_CHECK_MAX_TOKENS = 4_000;
-const VERDICT_MAX_TOKENS = 1_500;
+// These include thinking, which is always on for this model. Typical use is far lower.
+const DRAFT_MAX_TOKENS = 6_000;
+const FACT_CHECK_MAX_TOKENS = 12_000;
+const VERDICT_MAX_TOKENS = 12_000;
 const MAX_SUMMARY_SENTENCES = 3;
 /** A check that loses the lead sentence runs once more before the bill is left without a summary. */
 const CHECK_ATTEMPTS = 2;
-/** Output tokens one summary can use across all calls, for spend limits. */
-export const BILL_SUMMARY_MAX_OUTPUT_TOKENS =
-  DRAFT_MAX_TOKENS + CHECK_ATTEMPTS * (FACT_CHECK_MAX_TOKENS + VERDICT_MAX_TOKENS);
+/** Output tokens to set aside for one summary in spend limits: well above typical use, below the caps. */
+export const BILL_SUMMARY_RESERVE_OUTPUT_TOKENS = 15_000;
 /** A shorter quote ("the", "a person") would match almost any bill. */
 const MIN_EVIDENCE_CHARS = 20;
 
@@ -187,9 +188,6 @@ export function buildBillSummaryRequestV2(
     ...billSummaryRequestBase(input),
     max_tokens: DRAFT_MAX_TOKENS,
     messages: [{ role: 'user', content: `Write the summary and record it with the ${BILL_SUMMARY_TOOL} tool.` }],
-    // claude-sonnet-4-6 accepts a forced tool. Newer models reject it with a 400, so a
-    // model switch must change this to `auto` or structured outputs.
-    tool_choice: { type: 'tool', name: BILL_SUMMARY_TOOL },
   };
 }
 
@@ -217,14 +215,13 @@ ${draft}
 <who_may_affect>${audience ?? 'null'}</who_may_affect>${retryReason ? `\n\nAn earlier check failed on the first sentence: ${retryReason}. Do not repeat that.` : ''}
 
 Check every sentence against the source and record the result with the ${FACT_CHECK_TOOL} tool, one entry per sentence, in order:
-- evidence: 1 to 4 passages of no more than 40 words that together support every claim in the sentence, each copied word for word from one place in the source, without "..." or other changes. Never quote the draft. For a sentence that gives an overview, quote the passages that show its main points.
+- evidence: 1 to 4 passages of no more than 40 words that together support every claim in the sentence, each copied word for word from one place in the source, without "..." or other changes. Never quote the draft. At least one must contain words the bill adds or deletes, or come from a section that is the bill's own language, because unmarked text in an amended statute is not a change. For a sentence that gives an overview, quote the passages that show its main points.
 - problem: compare the sentence with those passages word by word. Name anything the passages do not support, or null. Look for: current law described as new; "may" where the source says "shall", or the reverse; "all" where the source covers some; an exception, waiver or condition left out that changes who is covered; a deadline applied to the wrong people; a dollar amount tied to the wrong purpose; two separate rules joined into one; an allegation called a finding; a power the source does not grant; a comment on meaning or effect that the source does not make.
 - final_sentence: the sentence, corrected so the passages support every word. Prefer removing a doubtful detail to rewording it. Use null only when the source does not support the sentence or another sentence already says it. Keep the first sentence on the bill's main subject, and correct it instead of dropping it. Follow all the rules for a summary.
 
 Then check who_may_affect. audience_evidence is one passage, copied word for word, that gives those people a duty, right, penalty, benefit or eligibility rule. final_who_may_affect is the phrase without any group the source does not directly affect or the final sentences do not concern, or null.`,
       },
     ],
-    tool_choice: { type: 'tool', name: FACT_CHECK_TOOL },
   };
 }
 
@@ -237,7 +234,7 @@ export function buildVerdictRequest(
   lines: string[],
 ): Anthropic.MessageCreateParamsNonStreaming {
   return {
-    ...billSummaryRequestBase(input),
+    ...billSummaryRequestBase(input, 'high'),
     max_tokens: VERDICT_MAX_TOKENS,
     messages: [
       {
@@ -247,25 +244,28 @@ export function buildVerdictRequest(
 ${lines.map((line, i) => `${i + 1}. ${line}`).join('\n')}
 
 Record one entry per line, in order, with the ${VERDICT_TOOL} tool:
-- source_says: what the source says on the line's claims, in one or two sentences. Say which words are added, deleted or current law.
+- source_says: what the source says on the line's claims, in one to three sentences. Say which words are added, deleted or current law. Name every limit on who or what the rule covers, including "shall only apply" and "shall not apply" clauses elsewhere in the same section.
 - verdict:
   - supported: the source backs every claim. Simplified wording and a shorter list are fine.
   - minor: imprecise, but a reader would still understand the bill correctly.
-  - wrong: the source contradicts any claim, does not contain it, or the line calls current law new, weakens a ban into a limit, attaches a condition to the wrong rule, or names people the bill does not affect.`,
+  - wrong: the source contradicts any claim, does not contain it, or the line calls current law new, weakens a ban into a limit, gives a right or duty to people a limit in the section excludes, attaches a condition to the wrong rule, or names people the bill does not affect.`,
       },
     ],
-    tool_choice: { type: 'tool', name: VERDICT_TOOL },
   };
 }
 
 /** What all calls share. Any difference here would stop the later calls reading the cache. */
-export function billSummaryRequestBase(input: BillSummaryInputV2) {
+export function billSummaryRequestBase(input: BillSummaryInputV2, effort: 'medium' | 'high' = 'medium') {
   const source = input.text
     ? `Official bill text (${input.text.versionLabel} version${input.text.date ? `, dated ${input.text.date}` : ''}):\n<bill_text>\n${input.text.body}\n</bill_text>`
     : `Source: the LRC description of the bill as introduced:\n<description>\n${input.description?.trim() || '(none)'}\n</description>`;
   const notes = input.editorNotes?.trim();
   return {
-    model: KY_CONTENT_MODEL,
+    model: KY_BILL_SUMMARY_MODEL,
+    // This model rejects a forced tool, so each message names the one to use. The installed
+    // SDK's types predate `output_config`, which the API accepts.
+    tool_choice: { type: 'auto' as const, disable_parallel_tool_use: true },
+    ...({ output_config: { effort } } as object),
     system: [
       { type: 'text', text: SYSTEM_PROMPT_V2 },
       {
@@ -426,7 +426,8 @@ function isVerdicts(v: unknown, count: number): v is Verdicts {
 function sentenceProblem(c: CheckedSentence, source: string): string | null {
   if (!c.final_sentence?.trim()) return `check removed it (${c.problem})`;
   const badQuote = c.evidence.length === 0 ? '(none given)' : c.evidence.find((q) => !evidenceInSource(q, source));
-  return badQuote === undefined ? null : `quote not in the bill: ${badQuote}`;
+  if (badQuote !== undefined) return `quote not in the bill: ${badQuote}`;
+  return c.evidence.some((q) => quoteShowsChange(q, source)) ? null : 'every quote is current law the bill only reprints';
 }
 
 export type BillSummaryResultV2 =
@@ -444,20 +445,22 @@ export async function generateBillSummaryV2(
 ): Promise<BillSummaryResultV2> {
   if (!anthropic) return { unavailable: SUMMARY_UNAVAILABLE_SENTINELS[0], costUsd: 0 };
   let costUsd: number | null = 0;
-  /** The forced tool's input, or null for a reply that is not a complete tool call. */
-  const call = async (request: Anthropic.MessageCreateParamsNonStreaming): Promise<unknown> => {
-    const message = await anthropic.messages.create(request, { timeout: 90_000 });
-    const callUsd = estimateAnthropicCallUsd(KY_CONTENT_MODEL, message.usage);
+  /** The named tool's input, or null for a reply that is not a complete call to it. */
+  const call = async (request: Anthropic.MessageCreateParamsNonStreaming, tool: string): Promise<unknown> => {
+    const message = await anthropic.messages.create(request, { timeout: 240_000 });
+    const callUsd = estimateAnthropicCallUsd(KY_BILL_SUMMARY_MODEL, message.usage);
     costUsd = costUsd === null || callUsd === null ? null : costUsd + callUsd;
-    const block = message.content.find((b) => b.type === 'tool_use');
+    const block = message.content.find((b) => b.type === 'tool_use' && b.name === tool);
     // A reply cut off at max_tokens can still hold a parseable but partial input.
-    if (message.stop_reason === 'max_tokens') console.warn(`[KY-Content] ${input.billNumber}: reply cut off at max_tokens`);
-    return message.stop_reason === 'max_tokens' || block?.type !== 'tool_use' ? null : block.input;
+    if (message.stop_reason !== 'tool_use' || !block) {
+      console.warn(`[KY-Content] ${input.billNumber}: no complete ${tool} call (${message.stop_reason})`);
+    }
+    return message.stop_reason !== 'tool_use' || block?.type !== 'tool_use' ? null : block.input;
   };
   const unusable = () => ({ unavailable: SUMMARY_UNAVAILABLE_SENTINELS[1], costUsd });
 
   try {
-    const draft = await call(buildBillSummaryRequestV2(input));
+    const draft = await call(buildBillSummaryRequestV2(input), BILL_SUMMARY_TOOL);
     if (!isRecordedSummary(draft)) return unusable();
     const source = [input.text?.body ?? input.description ?? '', input.editorNotes ?? ''].join('\n');
     const log = (line: string) => console.warn(`[KY-Content] ${input.billNumber}: ${line}`);
@@ -467,6 +470,7 @@ export async function generateBillSummaryV2(
     for (let attempt = 1; attempt <= CHECK_ATTEMPTS; attempt++) {
       const check = await call(
         buildFactCheckRequest(input, draft.summary.trim(), draft.who_may_affect?.trim() || null, leadProblem),
+        FACT_CHECK_TOOL,
       );
       if (!isFactCheck(check) || check.sentences.length === 0) return unusable();
       const problems = check.sentences.map((c) => sentenceProblem(c, source));
@@ -481,7 +485,7 @@ export async function generateBillSummaryV2(
       const audience = evidenceInSource(check.audience_evidence, source) ? check.final_who_may_affect?.trim() : '';
       const audienceLine = audience ? `${AUDIENCE_CLAUSE_LABEL} ${audience}` : '';
       const lines = audienceLine ? [...sentences, audienceLine] : sentences;
-      const verdicts = await call(buildVerdictRequest(input, lines));
+      const verdicts = await call(buildVerdictRequest(input, lines), VERDICT_TOOL);
       if (!isVerdicts(verdicts, lines.length)) return unusable();
       const wrong = verdicts.lines.map((l) => l.verdict === 'wrong');
       lines.forEach((line, i) => wrong[i] && log(`judged wrong: "${line}" (${verdicts.lines[i].source_says})`));

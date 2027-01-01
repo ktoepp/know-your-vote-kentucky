@@ -27,6 +27,7 @@ import './load-env';
 import { readFileSync } from 'node:fs';
 import Anthropic from '@anthropic-ai/sdk';
 import { supabaseAdmin } from '../src/app/lib/supabaseAdminCore';
+import { KY_BILL_SUMMARY_MODEL } from '../src/lib/anthropic-model';
 import { runSummaryBackfill } from '../src/lib/ai-summary-backfill';
 import type { SummaryRow } from '../src/lib/ai-summary-candidates';
 import { extractBillText } from '../src/lib/bill-text-extract';
@@ -34,7 +35,6 @@ import { BILL_TEXT_MAX_CHARS, createBillTextStore, type StoredBillText } from '.
 import { mapWithConcurrency } from '../src/lib/ky-committee-material-link-probe';
 import {
   generateBillSummaryV2,
-  KY_CONTENT_MODEL,
   type BillSummaryInputV2,
   type BillSummaryResultV2,
 } from '../src/lib/ky-content-generation';
@@ -177,7 +177,7 @@ async function main() {
       limit,
       maxUsd,
       maxTextFetches,
-      model: KY_CONTENT_MODEL,
+      model: KY_BILL_SUMMARY_MODEL,
     },
     {
       store,

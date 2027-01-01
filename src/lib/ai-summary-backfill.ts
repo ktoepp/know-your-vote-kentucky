@@ -14,7 +14,7 @@ import { billTextVersionLabel } from './ai-summary-basis';
 import { estimateAnthropicCallUsd } from './anthropic-model';
 import { hasUsableText, type createBillTextStore } from './bill-text-store';
 import {
-  BILL_SUMMARY_MAX_OUTPUT_TOKENS,
+  BILL_SUMMARY_RESERVE_OUTPUT_TOKENS,
   BILL_SUMMARY_PROMPT_VERSION,
   type BillSummaryInputV2,
   type BillSummaryResultV2,
@@ -174,7 +174,7 @@ export async function runSummaryBackfill(
         input_tokens: PROMPT_OVERHEAD_TOKENS,
         cache_creation_input_tokens: inputChars / CHARS_PER_TOKEN,
         cache_read_input_tokens: (4 * inputChars) / CHARS_PER_TOKEN, // up to two checks and two verdicts
-        output_tokens: BILL_SUMMARY_MAX_OUTPUT_TOKENS,
+        output_tokens: BILL_SUMMARY_RESERVE_OUTPUT_TOKENS,
       }) ?? 0;
     if (result.spentUsd + reservedUsd + reserve > maxUsd) {
       result.deferred += 1;

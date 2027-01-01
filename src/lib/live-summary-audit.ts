@@ -4,8 +4,8 @@
  * wrong for a bill that changed. Reports only: a person decides what to hide or rewrite.
  */
 import type Anthropic from '@anthropic-ai/sdk';
-import { estimateAnthropicCallUsd } from './anthropic-model';
-import { billSummaryRequestBase, evidenceInSource, KY_CONTENT_MODEL, type BillSummaryInputV2 } from './ky-content-generation';
+import { estimateAnthropicCallUsd, KY_BILL_SUMMARY_MODEL } from './anthropic-model';
+import { billSummaryRequestBase, evidenceInSource, type BillSummaryInputV2 } from './ky-content-generation';
 
 const AUDIT_TOOL = 'record_summary_audit';
 const VERDICTS = ['supported', 'minor', 'misleading', 'wrong'] as const;
@@ -21,8 +21,8 @@ export function buildSummaryAuditRequest(
 ): Anthropic.MessageCreateParamsNonStreaming {
   const base = billSummaryRequestBase(input);
   return {
-    model: base.model,
-    max_tokens: 3_000,
+    ...base,
+    max_tokens: 12_000,
     // One call per bill, so a cache write would only add cost.
     system: base.system.map(({ type, text }) => ({ type, text })),
     messages: [
@@ -70,7 +70,6 @@ A claim about why the bill matters is supported if it follows plainly from the s
         },
       },
     ],
-    tool_choice: { type: 'tool', name: AUDIT_TOOL },
   };
 }
 
@@ -92,8 +91,8 @@ export async function auditLiveSummary(
   if (!input.text) return { unavailable: 'no bill text to check against', costUsd: 0 };
   const source = `${input.text.body}\n${input.editorNotes ?? ''}`;
   try {
-    const message = await anthropic.messages.create(buildSummaryAuditRequest(input, summary), { timeout: 120_000 });
-    const costUsd = estimateAnthropicCallUsd(KY_CONTENT_MODEL, message.usage);
+    const message = await anthropic.messages.create(buildSummaryAuditRequest(input, summary), { timeout: 240_000 });
+    const costUsd = estimateAnthropicCallUsd(KY_BILL_SUMMARY_MODEL, message.usage);
     const block = message.content.find((b) => b.type === 'tool_use');
     if (message.stop_reason === 'max_tokens' || block?.type !== 'tool_use' || !isClaims(block.input)) {
       return { unavailable: 'incomplete reply', costUsd };

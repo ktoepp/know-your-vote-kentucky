@@ -90,9 +90,12 @@ describe("buildBillSummaryRequestV2", () => {
   const content = (i: Parameters<typeof buildBillSummaryRequestV2>[0]) =>
     JSON.stringify(buildBillSummaryRequestV2(i).system);
 
-  test("forces the tool, names the version, and sends no status", () => {
+  test("asks for the tool, names the version, and sends no status", () => {
     const req = buildBillSummaryRequestV2(input);
-    assert.deepEqual(req.tool_choice, { type: "tool", name: "record_bill_summary" });
+    // The model rejects forced tools, sampling settings and turning thinking off.
+    assert.equal(req.tool_choice?.type, "auto");
+    assert.ok(!("temperature" in req) && !("thinking" in req));
+    assert.ok(String(req.messages[0].content).includes("record_bill_summary"));
     assert.ok(content(input).includes("Official bill text (Enrolled version):"));
     assert.ok(content(input).includes("{+Kentucky coffeetree"));
     assert.ok(!/status:/i.test(content(input)));
@@ -138,7 +141,7 @@ describe("buildFactCheckRequest", () => {
     const check = buildFactCheckRequest(input, "It adds a second state tree.", "nurseries");
     assert.deepEqual(check.system, draft.system);
     assert.deepEqual(check.tools, draft.tools);
-    assert.deepEqual(check.tool_choice, { type: "tool", name: "record_fact_check" });
+    assert.ok(String(check.messages[0].content).includes("record_fact_check"));
     assert.ok(String(check.messages[0].content).includes("It adds a second state tree."));
   });
 });
@@ -151,7 +154,7 @@ describe("generateBillSummaryV2", () => {
     assert.deepEqual(r, {
       aiSummary: "It adds a second state tree.\n\nWho it may affect: nurseries",
       basis: "bill_text",
-      costUsd: 0.0375 * 2 + 0.0375,
+      costUsd: 0.025 + 0.025 + 0.025,
     });
   });
   test("drops an audience clause whose quote is not in the text", async () => {

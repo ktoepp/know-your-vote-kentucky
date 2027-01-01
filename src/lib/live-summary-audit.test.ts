@@ -40,7 +40,7 @@ test("reports the worst verdict and lists only flagged claims", async () => {
   const r = await auditLiveSummary(input, "x", client([fine, claim, { ...claim, verdict: "minor", evidence: "an invented quote here" }]));
   assert.ok("verdict" in r);
   assert.equal(r.verdict, "wrong");
-  assert.equal(r.costUsd, 0.0375);
+  assert.equal(r.costUsd, 0.025);
   const log = formatSummaryAudit(r);
   assert.ok(log.startsWith("AUDIT WRONG (3 claims, 2 flagged)"));
   assert.ok(!log.includes("Covers wreckers"));
