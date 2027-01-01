@@ -44,7 +44,7 @@
     "NODE_ENV": "production"
   },
   "crons": [
-    { "path": "/api/sync?source=bills&useChangeHash=true&skipBillSponsorDetails=true&historicSessions=1", "schedule": "0 5 * * *" },
+    { "path": "/api/sync?source=bills&useChangeHash=true&skipBillSponsorDetails=true&historicSessions=1", "schedule": "0 5,10,15,22 * * *" },
     { "path": "/api/sync?source=legislators", "schedule": "0 6 * * *" },
     { "path": "/api/sync?source=votes&limit=5", "schedule": "15 6 * * *" },
     { "path": "/api/cron/notify", "schedule": "0 11 * * *" },

@@ -2800,3 +2800,18 @@ Plan, cutover order and rollback: [docs/specs/org-domain-migration.md](./docs/sp
 - **Other error groups in the window.** Only two, both older `ky_bills browse query failed` errors during background cache revalidation (one statement timeout on `/districts/senate-5`, one empty PostgREST message on `/`), one occurrence each. Both groups predate the upgrade (first seen 2026-11-03 and 2026-11-15).
 
 **Revisit if:** the error returns after a deploy that changes the Next major version or the router (old clients would hit it again; Skew Protection is the lever then), or a visitor reports a full-page reload or a blank page after clicking a link.
+
+---
+
+## 2026-12-31 — Bills sync: Vercel runs it four times a day; staleness alert at 12 h
+
+**Status: in review.** Replaces the WS4-12 default (keep GitHub Actions, delete the Vercel run).
+
+- **Why.** GitHub started 61 of about 120 scheduled bills runs in December. The median gap between runs was 10.7 h and the longest 28.7 h. The staleness limit was 36 h, so nothing reported it. The accepted target is a sync at least every 8 h on floor days.
+- **Schedule.** The existing Vercel entry changes from 05:00 to 05:00, 10:00, 15:00 and 22:00 UTC, at most 7 h apart. 10:00 refreshes bills before the 11:00 digest. 22:00 follows a normal afternoon on the floor. No cron entry or vendor is added.
+- **Alert.** The `bills` limit drops from 36 h to 12 h. The health checks run at 14:00 and about 02:00 UTC, so a stopped sync is reported at the next check, not at the 12-hour mark.
+- **GitHub job kept as it is.** It writes the AI summaries and is a second path if Vercel fails. An unchanged run costs about 2 LegiScan queries.
+- **Cost.** About 180 more LegiScan queries a month, plus extra re-fetches in session. December used 245 of 10,000.
+- **Guard.** `src/lib/sync-schedules.test.ts` fails if `vercel.json`, `MONITORED_SOURCES` and the Sentry monitors disagree on a Vercel sync's schedule.
+
+**Revisit if:** a floor-day run reaches the 240 s deadline on most runs, or a session month passes 5,000 LegiScan queries by the 15th.

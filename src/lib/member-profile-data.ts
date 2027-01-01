@@ -317,9 +317,13 @@ function sortSessionsNewestFirst(sessions: string[]): string[] {
  * Sessions this member has legislative activity in — i.e. sessions where a bill lists them as a
  * sponsor/co-sponsor — newest first, always including the current default session so the profile's
  * session selector never renders empty. Falls back to `[currentSession]` when the member has no
- * resolvable LegiScan `people_id`.
+ * resolvable LegiScan `people_id`. `onIncomplete` is called when a read failed, so callers can
+ * avoid caching the fallback.
  */
-export async function fetchMemberSessionsForLegislator(leg: KYLegislator): Promise<string[]> {
+export async function fetchMemberSessionsForLegislator(
+  leg: KYLegislator,
+  onIncomplete?: () => void,
+): Promise<string[]> {
   const currentSession = getCivicDataSessionName();
   const supabase = createAnonClient();
   if (!supabase) return [currentSession];
@@ -332,7 +336,10 @@ export async function fetchMemberSessionsForLegislator(leg: KYLegislator): Promi
     .select('session')
     .filter('sponsors', 'cs', JSON.stringify([{ people_id: peopleId }]));
 
-  if (error || !data) return [currentSession];
+  if (error || !data) {
+    onIncomplete?.();
+    return [currentSession];
+  }
 
   const sessions = new Set<string>([currentSession]);
   for (const row of data) {
@@ -388,10 +395,12 @@ export async function fetchSponsoredBillsForLegislator(
 /**
  * Yea / nay (and other) counts from roll calls in a session, plus a short recent list.
  * Requires a LegiScan `legiscan_id` and a deployed `get_votes_for_legislator` RPC.
+ * `onIncomplete` is called when any read failed, so callers can avoid caching the result.
  */
 export async function fetchMemberVoteRecord(
   leg: KYLegislator,
   options?: { maxRows?: number; recentLimit?: number; sessionName?: string },
+  onIncomplete?: () => void,
 ): Promise<MemberVoteRecord> {
   const supabase = createAnonClient();
   const sessionNameEarly = options?.sessionName ?? getCivicDataSessionName();
@@ -424,6 +433,7 @@ export async function fetchMemberVoteRecord(
     console.warn(
       `get_votes_for_legislator failed (people_id=${peopleKey}, session=${sessionName}): ${error.message}`,
     );
+    onIncomplete?.();
     return emptyMemberVoteRecord(sessionName, true);
   }
 
@@ -433,10 +443,11 @@ export async function fetchMemberVoteRecord(
   const historyByBillId = new Map<string, RollCallHistoryEntry[]>();
 
   if (billIds.length) {
-    const { data: bills } = await supabase
+    const { data: bills, error: billsError } = await supabase
       .from('ky_bills')
       .select('id, bill_number, title, status, session')
       .in('id', billIds);
+    if (billsError) onIncomplete?.();
     for (const b of bills ?? []) {
       billById.set(b.id, b as MemberVoteBill);
     }
@@ -448,6 +459,7 @@ export async function fetchMemberVoteRecord(
       .select('id, legiscan_history')
       .in('id', billIds);
     if (historyError) {
+      onIncomplete?.();
       // Labels then fall back to "House roll call no. N" with the unmatched caption.
       console.warn(
         `ky_bills legiscan_history read failed (people_id=${peopleKey}, session=${sessionName}): ${historyError.message}`,
