@@ -21,7 +21,7 @@ Evidence gathered 2027-01-01. Status is the owner's: `met`, `not met` or `accept
 | Runbooks present | WS9-06a, WS9-06b | | Suggest **met**. [LegiScan](runbooks/legiscan.md) ([#307](https://github.com/ktoepp/know-your-vote-kentucky/pull/307)) and [sources](runbooks/sources.md) ([#355](https://github.com/ktoepp/know-your-vote-kentucky/pull/355)). Some `[verify]` items are still open |
 | Release calendar shows FZ and W3 | WS9-03, [release.md](release.md) | | Suggest **met**. [release.md](release.md) §Calendar lists both ([#314](https://github.com/ktoepp/know-your-vote-kentucky/pull/314)) |
 | `KY_SESSIONS` 2027 entry unchanged, or updated from LRC | `src/lib/ky-sessions.ts` | | Suggest **met**. Entry is 2027-01-05 to 2027-03-30. The LRC PDF still says "Posted September 10, 2026", the version the entry came from; its January 5 and February 2 dates match |
-| No renewal or card expiry before 2027-04-01 | [vendors.md](vendors.md) | | Cards: owner answered 2027-01-01 that none expire. **Owner to confirm** domain and plan renewals; every renewal cell in `vendors.md` is still `[owner]` |
+| No renewal or card expiry before 2027-04-01 | [vendors.md](vendors.md) | met | Owner answered 2027-01-01: no cards expire, and auto-renew covers every domain and plan. Renewal dates in `vendors.md` are still `[owner]` |
 | Emergency access or shared vault for one trusted person (yes/no, no names) | owner's password manager [verify the feature] | met | Owner answered **yes**, 2027-01-01 |
 | Owner available Jan 5–8 and Feb 2–Mar 30, or a backup reviewer (yes/no, no names) | owner | met | Owner answered **yes**, 2027-01-01 |
 
