@@ -47,7 +47,10 @@ export interface SourceExpectation {
 export const MONITORED_SOURCES: Record<string, SourceExpectation> = {
   // bills / votes are change-hash gated and legitimately sync 0 items for weeks
   // during interim, so they carry no zero-yield budget.
-  bills: { scheduler: 'Vercel cron', schedule: '0 5 * * *', maxAgeHours: 36 },
+  // Runs are at most 7h apart. 12h is tighter than the usual 1.5x-per-run rule on
+  // a daily job because bill status must stay current on floor days: one missed
+  // run can pass at check time, two in a row cannot.
+  bills: { scheduler: 'Vercel cron', schedule: '0 5,10,15,22 * * *', maxAgeHours: 12 },
   legislators: {
     scheduler: 'Vercel cron',
     schedule: '0 6 * * *',

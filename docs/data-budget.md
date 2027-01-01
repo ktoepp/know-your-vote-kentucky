@@ -49,6 +49,8 @@ Five lines for partner conversations (WS8-10). Every figure is an estimate; WS4-
   | Feb 2027 | ~950 | 1,500–2,300 | ~170 | ~400 | **~3,000–4,000** |
   | Mar 2027 | ~200 | 2,400–3,700 | ~530 | ~400 | **~3,500–5,500** |
 
+  From 2027-01 the Vercel bills sync runs four times a day instead of once (decisions.md § 2026-12-31). That adds about 180 fixed queries a month (3 runs × 2 queries × 30 days), and in session more re-fetches, because a bill that changes several times a day is fetched by more runs. Re-check the month's count weekly in session.
+
   The upper end allows a changed bill to be fetched by more than one run a day. The peak is at most 55% of the cap with one state.
 - **Our counter undercounts.** It records successful responses only (until WS4-02). Add 10% to any estimate.
 - [verify] LegiScan's API manual page 7 sets per-operation timing guidelines (Crash Course line 8). Confirm that our cadence for getMasterListRaw and getSessionList meets them.

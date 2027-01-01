@@ -74,7 +74,7 @@ Rows below that are listed in this table are settled; agents do not wait on thei
 | 2026-10-31 | WS2-08 | Backlog | Acknowledgement time in `SECURITY.md` | any → 5 business days | 5 business days |
 | 2026-11-04 | WS2-10 | Backlog | Unused service-role wrapper | (a) wire in plus a lint rule / (b) delete → (b) | (b) |
 | 2026-11-06 | WS8-01a | Backlog | Data rights: LegiScan re-serving; Open States; LRC; license for KYvKY content | (a) no limit / (b) bulk only / (c) unclear; CC0; public record; CC BY 4.0 / CC0 / all rights reserved → (b); CC0; public record; CC BY 4.0 | as recommended |
-| 2026-11-10 | WS4-12 | Backlog | Which scheduler keeps the bills sync | (a) GitHub Actions; delete the Vercel duplicate / (b) move to Vercel → (a) | (a) |
+| 2026-11-10 | WS4-12 | Backlog | Which scheduler keeps the bills sync | (a) GitHub Actions; delete the Vercel duplicate / (b) move to Vercel → (a) | (a); changed to Vercel 2026-12-31, see decisions.md |
 | 2026-11-10 | WS5-07 | Backlog | Advisory AI layer | (a) remove triage, disable both Routines / (b) keep the health Routine weekly / (c) keep all → (a) | Triage is removed regardless. The Routines are disabled after WS9-02 is confirmed, and are flagged overdue on 11-10 |
 | 2026-11-10 | WS5-09 | Backlog | Design-system page and export | (a) delete both, keep the written guidelines / (b) keep the page / (c) keep both → (a) | (a) |
 | 2026-11-11 | WS6-12a | Backlog | Email-link auth | (a) add alongside password / (b) email link only / (c) don't add → (a) | (a). Under (c), WS6-12b and WS7-09f are blocked; the weekly email then ships signed-in only (WS7-09d) |
