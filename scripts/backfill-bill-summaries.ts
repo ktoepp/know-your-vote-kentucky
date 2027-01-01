@@ -12,6 +12,9 @@
  *   npx tsx scripts/backfill-bill-summaries.ts --bills=HB1,SB197     # only these, always regenerated (--bill= also works)
  *   --upgrade-legacy       also rewrite v1 (description-only) summaries; they are skipped otherwise
  *   --changed-enacted      only enacted bills that changed after introduction
+ *   --audit-live           check published v1 summaries against the bill text and print the result. Never writes.
+ *                          Covers enacted bills that changed, or the bills named with --bills
+ *   --audit-file=F         with --audit-live: JSON of { "HB1": "summary" } to check in place of the published text
  *   --limit=N              most bills handled this run
  *   --max-usd=N            stop starting summaries when this run's spend would pass N (default 5)
  *   --max-text-fetches=N   most LRC PDFs fetched this run (default 50; 0 turns text grounding off)
@@ -21,14 +24,22 @@
  * SUPABASE_SERVICE_ROLE_KEY and NEXT_PUBLIC_SUPABASE_URL.
  */
 import './load-env';
+import { readFileSync } from 'node:fs';
+import Anthropic from '@anthropic-ai/sdk';
 import { supabaseAdmin } from '../src/app/lib/supabaseAdminCore';
 import { runSummaryBackfill } from '../src/lib/ai-summary-backfill';
 import type { SummaryRow } from '../src/lib/ai-summary-candidates';
 import { extractBillText } from '../src/lib/bill-text-extract';
 import { BILL_TEXT_MAX_CHARS, createBillTextStore, type StoredBillText } from '../src/lib/bill-text-store';
 import { mapWithConcurrency } from '../src/lib/ky-committee-material-link-probe';
-import { generateBillSummaryV2, KY_CONTENT_MODEL } from '../src/lib/ky-content-generation';
+import {
+  generateBillSummaryV2,
+  KY_CONTENT_MODEL,
+  type BillSummaryInputV2,
+  type BillSummaryResultV2,
+} from '../src/lib/ky-content-generation';
 import { getCivicDataSessionName } from '../src/lib/ky-sessions';
+import { auditLiveSummary, formatSummaryAudit } from '../src/lib/live-summary-audit';
 import { createLrcDocumentFetcher } from '../src/lib/lrc-document-fetch';
 import { notifySyncExceptionSlack } from '../src/lib/slack-webhook';
 
@@ -55,7 +66,8 @@ async function main() {
   if (!db) {
     throw new Error('supabaseAdmin not configured (SUPABASE_SERVICE_ROLE_KEY + NEXT_PUBLIC_SUPABASE_URL)');
   }
-  const mode = has('plan') ? 'plan' : has('dry-run') ? 'dry' : 'live';
+  const auditing = has('audit-live');
+  const mode = has('plan') ? 'plan' : has('dry-run') || auditing ? 'dry' : 'live';
   if (mode !== 'plan' && !process.env.ANTHROPIC_API_KEY) {
     throw new Error('ANTHROPIC_API_KEY not set — cannot generate summaries.');
   }
@@ -84,7 +96,7 @@ async function main() {
     }
   }
 
-  const rows = await readAll<SummaryRow>((from) => {
+  const allRows = await readAll<SummaryRow>((from) => {
     let q = db
       .from('ky_bills')
       .select(
@@ -98,6 +110,18 @@ async function main() {
     if (bills) q = q.in('bill_number', [...bills]);
     return q;
   });
+  const auditFile = value('audit-file');
+  const auditOverrides: Record<string, string> = auditFile ? JSON.parse(readFileSync(auditFile, 'utf8')) : {};
+  /** What to check, by bill number. Bill numbers repeat across sessions, so this needs one session. */
+  const published = new Map<string, string>();
+  if (auditing) {
+    if (!sessionName) throw new Error('--audit-live checks one session at a time');
+    for (const row of allRows) {
+      const summary = auditOverrides[row.bill_number] ?? (row.ai_summary_prompt_version == null ? row.ai_summary : null);
+      if (summary?.trim()) published.set(row.bill_number, summary);
+    }
+  }
+  const rows = auditing ? allRows.filter((row) => published.has(row.bill_number)) : allRows;
   const metas = await readAll<{ doc_id: number; sha256: string; char_count: number }>((from) =>
     db
       .from('ky_bill_texts')
@@ -130,13 +154,23 @@ async function main() {
     maxFetches: maxTextFetches,
   });
 
+  const anthropic = auditing && mode !== 'plan' ? new Anthropic() : null;
+  async function audit(input: BillSummaryInputV2): Promise<BillSummaryResultV2> {
+    const result = await auditLiveSummary(input, published.get(input.billNumber) ?? '', anthropic!);
+    if ('unavailable' in result) {
+      console.log(`  ${input.billNumber} not checked: ${result.unavailable}`);
+      return result;
+    }
+    return { aiSummary: formatSummaryAudit(result), basis: 'bill_text', costUsd: result.costUsd };
+  }
+
   await runSummaryBackfill(
     rows,
     {
       flags: {
         onlyMissing: has('only-missing'),
-        upgradeLegacy: has('upgrade-legacy'),
-        changedEnacted: has('changed-enacted'),
+        upgradeLegacy: has('upgrade-legacy') || auditing,
+        changedEnacted: has('changed-enacted') || (auditing && !bills),
         bills,
       },
       mode,
@@ -151,7 +185,7 @@ async function main() {
         metas.map((m) => [m.doc_id, { sha256: m.sha256, overCap: m.char_count > BILL_TEXT_MAX_CHARS }]),
       ),
       isSessionEligible,
-      generate: (input) => generateBillSummaryV2(input),
+      generate: auditing ? audit : (input) => generateBillSummaryV2(input),
       async save(billId, update) {
         const { error } = await db.from('ky_bills').update(update).eq('id', billId);
         return error?.message ?? null;

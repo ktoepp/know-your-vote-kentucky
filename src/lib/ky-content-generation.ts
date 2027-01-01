@@ -215,7 +215,7 @@ Check every sentence against the source and record the result with the ${FACT_CH
 }
 
 /** What both calls share. Any difference here would stop the second call reading the cache. */
-function billSummaryRequestBase(input: BillSummaryInputV2) {
+export function billSummaryRequestBase(input: BillSummaryInputV2) {
   const source = input.text
     ? `Official bill text (${input.text.versionLabel} version${input.text.date ? `, dated ${input.text.date}` : ''}):\n<bill_text>\n${input.text.body}\n</bill_text>`
     : `Source: the LRC description of the bill as introduced:\n<description>\n${input.description?.trim() || '(none)'}\n</description>`;
