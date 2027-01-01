@@ -32,6 +32,7 @@ import { useTheme } from '@mui/material/styles';
 import { alpha } from '@mui/material/styles';
 import NextLink from 'next/link';
 import { AiGeneratedBlock } from '@/components/civic/AiAttribution';
+import { aiSummaryBasisFromBill, summaryCoversCurrentText } from '@/lib/ai-summary-basis';
 import {
   TEXT_TYPE_LABELS,
   billChangedAfterIntroduction,
@@ -839,6 +840,10 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
   // Most current text version: the same selector drives the versions list's "Most current" chip.
   const latestText = selectCurrentBillText(texts);
   const originalText = texts.find(t => t.type === 'Introduced');
+  const summarizedTextHref =
+    bill.ai_summary_basis === 'bill_text'
+      ? httpUrlForUiLink(texts.find((t) => t.doc_id === bill.ai_summary_text_doc_id)?.state_link)
+      : null;
   const officialTextForAi =
     httpUrlForUiLink(latestText?.state_link) ||
     httpUrlForUiLink(originalText?.state_link) ||
@@ -1128,9 +1133,11 @@ export function BillDetailView({ bill, detail, routeId, legislatorRoster }: Bill
               <MuiCard sx={{ mb: 3, borderRadius: 3, border: `1px solid ${theme.palette.divider}` }}>
                 <MuiCardContent>
                   <AiGeneratedBlock
-                    basis={{ kind: 'description' }}
-                    changedAfterIntroduction={billChangedAfterIntroduction(texts, history)}
-                    officialHref={officialTextForAi}
+                    basis={aiSummaryBasisFromBill(bill)}
+                    changedAfterIntroduction={
+                      billChangedAfterIntroduction(texts, history) && !summaryCoversCurrentText(bill, texts)
+                    }
+                    officialHref={summarizedTextHref ?? officialTextForAi}
                     officialLabel="Open official bill text (PDF)"
                     billNumber={bill.bill_number}
                     beta

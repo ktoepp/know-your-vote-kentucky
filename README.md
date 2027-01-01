@@ -76,7 +76,7 @@ All tooling lives in `scripts/` and is exposed via `package.json`. Unit tests: `
 | `npm run geo:ky-districts` / `geo:ky-mask` | Rebuild district GeoJSON / outside-mask assets. |
 | `npm run verify:votes` / `verify:legislator-links` / `spot-check:bill-links` | Data integrity checks. |
 | `npm run preview:digest` / `preview:welcome` | Render digest / welcome email locally. |
-| `npm run backfill:bill-summaries` (`:dry`) | Generate AI plain-language `ai_summary` for bills (active session by default; `--limit`, `--only-missing`, `--session`, `--all-sessions`). Anthropic tokens, zero LegiScan quota. |
+| `npm run backfill:bill-summaries` (`:dry`) | Generate AI plain-language `ai_summary` for new and changed bills from the official bill text (active session by default). `--plan` prints the count and cost and spends nothing; `:dry` still costs Anthropic tokens. Flags are listed at the top of the script. Zero LegiScan quota. |
 | `npm run diagnose:legislators` | Report active rows missing `legiscan_id`. |
 | `npm run generate:district-thumbnails` | Static district minimap PNGs. |
 | `npm run slack:smoke-test` | Post a test message to configured Slack webhooks. |

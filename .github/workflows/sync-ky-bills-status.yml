@@ -11,9 +11,9 @@
 #
 # Does NOT replace occasional full sponsor enrichment — run a bills sync without skip locally when needed.
 #
-# After a successful sync, an advisory step regenerates ai_summary for bills whose inputs changed
-# (title/description/topics/subjects hash mismatch) or are missing one — keeping the beta AI summaries
-# fresh as bills move. Zero LegiScan quota (Anthropic only); a near-no-op when nothing changed.
+# After a successful sync, an advisory step writes ai_summary for bills that lack one or whose bill
+# text, title or editor notes changed. Zero LegiScan quota (LRC PDFs and Anthropic only); a
+# near-no-op when nothing changed.
 #
 # Secrets (Settings → Secrets and variables → Actions):
 #   LEGISCAN_API_KEY
@@ -120,11 +120,13 @@ jobs:
           npm run sync:ky:bills:status -- --deadline-seconds=1080 ${EXTRA}
 
       - name: Summarize new/changed bills (beta AI summaries)
-        # Runs only after a clean primary sync. backfill:bill-summaries regenerates ai_summary for
-        # bills whose input hash changed (new/changed) or that lack a usable summary — a near-no-op
-        # when nothing changed. --limit caps generations (cost) per run; overflow is picked up by the
-        # next 6h run. Advisory: a summary hiccup must never red the bill-status sync (continue-on-error),
-        # and a missing ANTHROPIC_API_KEY simply skips the step. Zero LegiScan quota (Anthropic only).
+        # Runs only after a clean primary sync. Writes a summary for each bill that has none, and
+        # rewrites one only when its bill text, title or editor notes changed (never a v1 summary).
+        # Advisory: a summary hiccup must never red the bill-status sync (continue-on-error), and a
+        # missing ANTHROPIC_API_KEY skips the step. Zero LegiScan quota: text comes from LRC PDFs.
+        # Time: 200 bills / 4 at once x ~10 s (assumed) + 200 fetches x ~2 s = ~15 min, under the
+        # 25 min budget above. Cost: at most $5 a run (--max-usd default). Overflow waits for the
+        # next run. To turn text grounding off, set --max-text-fetches=0.
         if: steps.bills_sync.outcome == 'success'
         continue-on-error: true
         env:
@@ -132,13 +134,14 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SLACK_WEBHOOK_ERRORS: ${{ secrets.SLACK_WEBHOOK_ERRORS }}
         run: |
           set -euo pipefail
           if [ -z "${ANTHROPIC_API_KEY:-}" ]; then
             echo "Skip bill summaries: ANTHROPIC_API_KEY not set."
             exit 0
           fi
-          npm run backfill:bill-summaries -- --limit=300
+          npm run backfill:bill-summaries -- --limit=200 --max-text-fetches=200
 
       - name: Slack notify on workflow failure
         if: failure()

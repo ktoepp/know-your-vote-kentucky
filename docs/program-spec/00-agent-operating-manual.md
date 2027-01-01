@@ -217,6 +217,7 @@ Before **any** external call (LegiScan, Open States, the LRC site, the Wayback M
 - Reuse the existing User-Agent pattern: `KnowYourVoteKentucky/1.0 (+https://kyvky.com; <job-name>)`.
 - Make requests serially, at most 1 per second [policy, set by this manual].
 - Add no new scrapers and no new crawl targets.
+  - **Exception for bill text (WS3-07, effective when the owner merges it):** the summary job may fetch the official PDF in `legiscan_texts[].state_link`. It goes only through `src/lib/lrc-document-fetch.ts`, only for bills about to be summarized, once per version, and never past `--max-text-fetches`.
 - Tests and parser work use saved pages in `fixtures/lrc/`, never live fetches.
 - The same rules apply to the Wayback CDX endpoint used by `backfill-lrc-calendar-wayback.ts`.
 

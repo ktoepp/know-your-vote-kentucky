@@ -155,7 +155,13 @@ async function reviewSummaries(
     // ~22.5k corpus, so the two samples overlapped almost entirely.
     seed: cfg.seed ^ 0x27d4eb2f,
     limit: cfg.llmSample,
-    filter: (q) => q.not('ai_summary', 'is', null).neq('ai_summary', ''),
+    // A summary built from the bill text says things the description does not, so this
+    // pass would flag it wrongly. WS3-11a checks those against the text.
+    filter: (q) =>
+      q
+        .not('ai_summary', 'is', null)
+        .neq('ai_summary', '')
+        .or('ai_summary_basis.is.null,ai_summary_basis.neq.bill_text'),
   });
 
   const items = data.map((b) => ({

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Box, Card as MuiCard, CardContent as MuiCardContent, Container, Typography } from '@mui/material';
 import { AiGeneratedBlock } from '@/components/civic/AiAttribution';
+import type { AiSummaryBasis } from '@/lib/ai-summary-basis';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,8 +15,8 @@ export const dynamic = 'force-dynamic';
 // Verbatim samples from `npm run backfill:bill-summaries:dry` (2026-06-26).
 // HB 904 approximates editor-notes-enriched output (migration 038) — notes feed the
 // prompt as grounding but carry no distinct UI treatment (removed 2026-07-06 pending SMEs).
-// WS3-04: every sample renders with the description basis line. `state` names the
-// render state each sample shows. The changed-bill flag is set by hand here; on the
+// Samples render with the description basis line unless they set `basis` (WS3-09d; those
+// two are written by hand, not generated). `state` names the render state shown. The changed-bill flag is set by hand here; on the
 // bill page it comes from billChangedAfterIntroduction(texts, history).
 const SAMPLES: {
   billNumber: string;
@@ -23,7 +24,24 @@ const SAMPLES: {
   summary: string;
   state: string;
   changedAfterIntroduction?: boolean;
+  basis?: AiSummaryBasis;
 }[] = [
+  {
+    billNumber: 'SB 70',
+    state: 'Bill text basis, no date in the source, audience clause shown',
+    basis: { kind: 'bill_text', versionLabel: 'Enrolled', date: null },
+    title: 'Sample title.',
+    summary:
+      'Sample summary written by hand to show the layout. It stands in for two or three sentences on what the bill changes.\n\nWho it may affect: sample audience backed by a quote from the bill text.',
+  },
+  {
+    billNumber: 'SB 197',
+    state: 'Bill text basis with a date, newer version published since, caveat shown',
+    basis: { kind: 'bill_text', versionLabel: 'Introduced', date: '2026-02-12' },
+    changedAfterIntroduction: true,
+    title: 'Sample title.',
+    summary: 'Sample summary written by hand to show the layout when a newer version exists.',
+  },
   {
     billNumber: 'HB 748',
     title: 'AN ACT relating to agriculture.',
@@ -64,8 +82,8 @@ export default function DevBillSummaryPreview() {
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
         Dev-only. Renders the bill-detail summary card (beta) with real dry-run output, one
-        sample per render state: the description basis line, the changed-bill caveat, and a
-        stored audience clause hidden at render time.
+        sample per render state: the bill text and description basis lines, the changed-bill
+        caveat, and the audience clause shown or hidden.
       </Typography>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         {SAMPLES.map((s) => (
@@ -79,7 +97,7 @@ export default function DevBillSummaryPreview() {
             <MuiCard sx={{ mt: 0.5, borderRadius: 3, border: '1px solid', borderColor: 'divider' }}>
               <MuiCardContent>
                 <AiGeneratedBlock
-                  basis={{ kind: 'description' }}
+                  basis={s.basis ?? { kind: 'description' }}
                   changedAfterIntroduction={s.changedAfterIntroduction}
                   officialHref="https://apps.legislature.ky.gov/"
                   officialLabel="Open official bill text (PDF)"

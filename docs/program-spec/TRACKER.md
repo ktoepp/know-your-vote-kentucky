@@ -62,12 +62,12 @@ The amendments from the 2026-10-06 consistency pass are applied in place; no sep
 | WS3-05b | Name the districts a ZIP actually touches (conditional) | WS3 | P3 | W4 | Opus | M | WS3-05a | Backlog | todo |
 | WS3-06a | Hide meeting rows superseded by a reschedule | WS3 | P1 | W1 | Sonnet | S | none | Backlog | todo |
 | WS3-06b | Treat LRC time and room changes as updates (conditional) | WS3 | P3 | W4 | Opus | M | WS3-06a, WS4-05, WS4-10 | Backlog | todo |
-| WS3-07 | Measure bill-text sources and choose one by a stated rule | WS3 | P1 | W1 | Opus | S | none | Backlog | todo |
-| WS3-08 | Add a bill-text store and an on-demand fetcher | WS3 | P1 | W2 | Opus | M | WS3-07, WS3-04, WS4-09a (option a) or WS4-03a (option b) | Backlog | todo |
-| WS3-09a | Add summary provenance columns and the v2 input hash | WS3 | P1 | W2 | Opus | S | WS1-11 | Backlog | todo |
-| WS3-09b | Write prompt v2 with tool-use JSON and an evidence check | WS3 | P1 | W2 | Opus | M | WS3-09a | Backlog | todo |
-| WS3-09c | Wire text grounding into the summary backfill with cost guards | WS3 | P1 | W2 | Opus | M | WS3-08, WS3-09a, WS3-09b | Backlog | todo |
-| WS3-09d | Show the summarized version on the bill page and /about | WS3 | P1 | W2 | Sonnet | S | WS3-09a, WS3-04 | Backlog | todo |
+| WS3-07 | Measure bill-text sources and choose one by a stated rule | WS3 | P1 | W1 | Opus | S | none | Backlog | review |
+| WS3-08 | Add a bill-text store and an on-demand fetcher | WS3 | P1 | W2 | Opus | M | WS3-07, WS3-04, WS4-09a (option a) or WS4-03a (option b) | Backlog | review |
+| WS3-09a | Add summary provenance columns and the v2 input hash | WS3 | P1 | W2 | Opus | S | WS1-11 | Backlog | review |
+| WS3-09b | Write prompt v2 with tool-use JSON and an evidence check | WS3 | P1 | W2 | Opus | M | WS3-09a | Backlog | review |
+| WS3-09c | Wire text grounding into the summary backfill with cost guards | WS3 | P1 | W2 | Opus | M | WS3-08, WS3-09a, WS3-09b | Backlog | review |
+| WS3-09d | Show the summarized version on the bill page and /about | WS3 | P1 | W2 | Sonnet | S | WS3-09a, WS3-04 | Backlog | review |
 | WS3-10 | Regenerate summaries for 2026 enacted bills that changed | WS3 | P1 | W2 | Owner | S | WS3-09c | Backlog | todo |
 | WS3-11a | Check new text-grounded summaries against their text in the weekly audit | WS3 | P2 | W2 | Opus | M | WS3-09c, WS3-15 | Backlog | todo |
 | WS3-11b | Let the owner suppress a bad summary with one command | WS3 | P1 | W1 | Opus | S | WS3-04 | Backlog | todo |
