@@ -76,6 +76,9 @@ const factCheck = (sentences: object[], audience: object) => [
 ];
 const checked = (...sentences: object[]) =>
   factCheck(sentences, { audience_evidence: null, final_who_may_affect: null });
+const verdicts = (...v: string[]) => [
+  { type: "tool_use", id: "v", name: "record_verdicts", input: { lines: v.map((verdict) => ({ source_says: "x", verdict })) } },
+];
 const supported = {
   evidence: ["Kentucky coffeetree and the tulip poplar"],
   problem: null,
@@ -143,21 +146,21 @@ describe("buildFactCheckRequest", () => {
 describe("generateBillSummaryV2", () => {
   const draft = toolUse({ ...good, audience_evidence: "A nursery shall pay twenty-five dollars" });
 
-  test("keeps an audience clause backed by a quote, and prices both calls", async () => {
-    const r = await generateBillSummaryV2(input, client([draft, factCheck([supported], backedAudience)]));
+  test("keeps an audience clause backed by a quote, and prices every call", async () => {
+    const r = await generateBillSummaryV2(input, client([draft, factCheck([supported], backedAudience), verdicts("supported", "minor")]));
     assert.deepEqual(r, {
       aiSummary: "It adds a second state tree.\n\nWho it may affect: nurseries",
       basis: "bill_text",
-      costUsd: 0.075,
+      costUsd: 0.0375 * 2 + 0.0375,
     });
   });
   test("drops an audience clause whose quote is not in the text", async () => {
     const unbacked = { ...backedAudience, audience_evidence: "Every nursery must register with the state" };
-    const r = await generateBillSummaryV2(input, client([draft, factCheck([supported], unbacked)]));
+    const r = await generateBillSummaryV2(input, client([draft, factCheck([supported], unbacked), verdicts("supported")]));
     assert.equal("aiSummary" in r && r.aiSummary, "It adds a second state tree.");
   });
   test("uses the checked audience, not the drafted one, and keeps three sentences at most", async () => {
-    const r = await generateBillSummaryV2(input, client([draft, checked(supported, supported, supported, supported)]));
+    const r = await generateBillSummaryV2(input, client([draft, checked(supported, supported, supported, supported), verdicts(...Array(3).fill("supported"))]));
     assert.equal("aiSummary" in r && r.aiSummary, Array(3).fill("It adds a second state tree.").join(" "));
   });
   test("uses the corrected sentence and drops any without real quotes", async () => {
@@ -171,9 +174,28 @@ describe("generateBillSummaryV2", () => {
           { evidence: [], problem: null, final_sentence: "No quote." },
           { evidence: ["A nursery shall pay twenty-five dollars"], problem: "unsupported", final_sentence: null },
         ),
+        verdicts("supported"),
       ]),
     );
     assert.equal("aiSummary" in r && r.aiSummary, "A nursery must pay $25.");
+  });
+  test("removes a sentence and an audience line judged wrong", async () => {
+    const second = { ...supported, final_sentence: "A wrong sentence." };
+    const r = await generateBillSummaryV2(
+      input,
+      client([draft, factCheck([supported, second], backedAudience), verdicts("supported", "wrong", "wrong")]),
+    );
+    assert.equal("aiSummary" in r && r.aiSummary, "It adds a second state tree.");
+  });
+  test("checks once more when the lead sentence is lost", async () => {
+    const lost = checked({ ...supported, evidence: ["an invented quote, not there"] });
+    for (const replies of [
+      [draft, lost, checked(supported), verdicts("supported")],
+      [draft, checked(supported), verdicts("wrong"), checked(supported), verdicts("supported")],
+    ]) {
+      const r = await generateBillSummaryV2(input, client(replies));
+      assert.equal("aiSummary" in r && r.aiSummary, "It adds a second state tree.");
+    }
   });
   test("returns a sentinel, never a summary or an unchecked draft", async () => {
     for (const c of [
@@ -186,6 +208,9 @@ describe("generateBillSummaryV2", () => {
       client([draft, checked({ ...supported, final_sentence: null })]),
       // Losing the lead sentence would leave a side detail standing for the whole bill.
       client([draft, checked({ ...supported, evidence: ["an invented quote, not there"] }, supported)]),
+      client([draft, checked(supported), verdicts("wrong"), checked(supported), verdicts("wrong")]),
+      client([draft, checked(supported), verdicts("supported", "supported")]),
+      client([draft, checked(supported), new Error("overloaded")]),
       null,
     ]) {
       assert.ok("unavailable" in (await generateBillSummaryV2(input, c)));

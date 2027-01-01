@@ -21,7 +21,7 @@ import {
 } from './ky-content-generation';
 
 /** About one average text-based summary and its check on claude-sonnet-4-6. See docs/specs/bill-text-source-decision.md. */
-export const AVERAGE_SUMMARY_USD = 0.038;
+export const AVERAGE_SUMMARY_USD = 0.05;
 /** Alert when more than this share of fetches fail. */
 const FETCH_ERROR_ALERT_SHARE = 0.05;
 /** System prompt, tool definitions and message wrappers of both calls. */
@@ -173,7 +173,7 @@ export async function runSummaryBackfill(
       estimateAnthropicCallUsd(model, {
         input_tokens: PROMPT_OVERHEAD_TOKENS,
         cache_creation_input_tokens: inputChars / CHARS_PER_TOKEN,
-        cache_read_input_tokens: inputChars / CHARS_PER_TOKEN,
+        cache_read_input_tokens: (4 * inputChars) / CHARS_PER_TOKEN, // up to two checks and two verdicts
         output_tokens: BILL_SUMMARY_MAX_OUTPUT_TOKENS,
       }) ?? 0;
     if (result.spentUsd + reservedUsd + reserve > maxUsd) {
