@@ -12,6 +12,22 @@ import { KY_BILL_SEARCH_SELECT } from '@/lib/ky-bill-search-select';
 import { parseKyBillSessionParam } from '@/lib/ky-bills-browse-url';
 
 /**
+ * Whether `fragment` can be a substring of any bill number (two or three letters, then digits).
+ * "PROPERTYTAXRELIEF" cannot, so scanning every bill number for it is wasted work.
+ */
+export function couldMatchKyBillNumber(fragment: string): boolean {
+  return fragment !== '' && /^[A-Z]{0,3}\d*$/i.test(fragment);
+}
+
+/** Whether `q` can be a substring of a session label such as "2026 Regular Session". */
+export function couldMatchKySessionName(q: string): boolean {
+  const needle = q.trim().toLowerCase();
+  if (/[%_\\]/.test(needle)) return true; // LIKE wildcards: let the database decide.
+  const withoutYear = needle.replace(/^\d{1,4}(?=\s|$)/, '0');
+  return ['regular', 'special'].some((t) => `0 ${t} session`.includes(withoutYear)) || /^\d{1,4}$/.test(needle);
+}
+
+/**
  * Set after PostgREST reports `legiscan_subjects_search` missing (migration 015 not applied or schema stale).
  * Avoids issuing the same doomed filter on every search in this Node/browser process until restart.
  */
@@ -461,6 +477,16 @@ export async function fetchKyBillsMatchingSearch(
     if (digitsOnlyNumberRes.error) throw digitsOnlyNumberRes.error;
     merged = (digitsOnlyNumberRes.data as KYBill[] | null) ?? [];
   } else {
+    // Full-text and popular-name lookups don't depend on each other, so start both at once.
+    const popularNamePromise =
+      safe.length >= 3 && !omitKyBillsPopularNameRpc
+        ? Promise.resolve(
+            supabase
+              .rpc('ky_bills_popular_name_search', { search_query: safe, max_rows: mergeCap })
+              .select(KY_BILL_SEARCH_SELECT),
+          )
+        : null;
+
     let ftsRows: KYBill[] | null = null;
     if (safe.length >= 2 && !omitKyBillsPlainSearchRpc) {
       // Vertical filter keeps the stored `search_vector` column (migration 040) out of the payload.
@@ -496,10 +522,8 @@ export async function fetchKyBillsMatchingSearch(
     // (migration 044). FTS can't reach names like "C.R.O.W.N. Act" or "J.E. Jones …", so this
     // leg backfills them; the client scorer below then boosts a matched name to the top.
     let popularNameRows: KYBill[] | null = null;
-    if (safe.length >= 3 && !omitKyBillsPopularNameRpc) {
-      const pnRes = await supabase
-        .rpc('ky_bills_popular_name_search', { search_query: safe, max_rows: mergeCap })
-        .select(KY_BILL_SEARCH_SELECT);
+    if (popularNamePromise) {
+      const pnRes = await popularNamePromise;
       if (pnRes.error) {
         if (isMissingKyBillsPopularNameRpc(pnRes.error)) {
           omitKyBillsPopularNameRpc = true;
@@ -523,7 +547,8 @@ export async function fetchKyBillsMatchingSearch(
     }
 
     const supplemental: Array<PromiseLike<{ data: KYBill[] | null; error: unknown }>> = [];
-    if (compactDesignation) {
+    const queryBillNumbers = couldMatchKyBillNumber(compactDesignation);
+    if (queryBillNumbers) {
       supplemental.push(
         base()
           .ilike('bill_number', `%${compactDesignation}%`)
@@ -556,7 +581,7 @@ export async function fetchKyBillsMatchingSearch(
         base().ilike('ai_summary', likePattern).order('session', { ascending: false }).limit(mergeCap),
         base().ilike('last_action', likePattern).order('session', { ascending: false }).limit(mergeCap),
       );
-      if (safe.length >= 3) {
+      if (safe.length >= 3 && couldMatchKySessionName(safe)) {
         supplemental.push(
           base().ilike('session', likePattern).order('session', { ascending: false }).limit(mergeCap),
         );
@@ -571,7 +596,7 @@ export async function fetchKyBillsMatchingSearch(
     const ilikeFallbackRows: (KYBill[] | null)[] = [];
 
     let idx = 0;
-    if (compactDesignation) {
+    if (queryBillNumbers) {
       const res = supplementResults[idx++]!;
       billNumberCompactRows = rowsOrNull(res);
     }

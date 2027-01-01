@@ -106,7 +106,9 @@ These hold at 10 times today's traffic. The gaps below are faults in how they ar
 
 **What happens.** One search runs two database functions in sequence, then 3 to 8 more queries in parallel. The public role stops any statement at 3 s. If one of the parallel queries fails, `fetchKyBillsMatchingSearch` throws and the reader gets a 500, even when full-text search already found results.
 
-**Evidence.** Production logged Postgres error 57014 (statement timeout). The failures came on the first queries after a quiet period; later ones took 0.45–2.5 s. The parallel queries match with `ILIKE '%…%'`, which scans all of `ky_bills`. Warm, the two tested took 44 and 55 ms. Since April, the main search function has averaged 879 ms. Why the first queries are so slow is not established; a small, recently idle database instance is the likely cause.
+**Evidence.** Production logged Postgres error 57014 (statement timeout). The failures came on the first queries after a quiet period; later ones took 0.45–2.5 s. The parallel queries match with `ILIKE '%…%'`, which scans all of `ky_bills`. Warm, the two tested took 44 and 55 ms. Since April, the main search function has averaged 879 ms. The slow part is the first touch of data after a pause.
+
+**Cause (measured 2026-12-31).** One summary scan took 4,938 ms after a pause and 60 ms when repeated, and Postgres reported every page as already cached both times. That pattern fits cached memory being swapped out on a 1 GB instance. Confirm the instance size and swap use in the Supabase dashboard; SQL cannot show either. Three queries behind bill and member pages also used 63% of all database time since April: a member's session list (26%), the bill lookup by number (20%) and a member's votes (17%).
 
 **Options.**
 
@@ -144,6 +146,8 @@ Most data can be rebuilt from public sources. Accounts, follows and preferences 
 | # | Work | Closes | Who | When |
 |---|---|---|---|---|
 | 1 | Search returns partial results instead of a 500 | P4 (errors) | Agent | Before 2027-01-05 |
+| 1a | Larger database instance (Micro to Small) if the dashboard confirms heavy swap | P4 | Owner | Before 2027-01-05 |
+| 1b | Exact bill lookups; 1 h cache on member sessions and votes; skip search scans that cannot match | P4, P3 (partly) | Agent | Built 2026-12-31, not deployed |
 | 2 | External uptime monitor, phone alert tested (WS9-02) | A1, A2 | Owner | Before 2027-01-05 |
 | 3 | Intra-day bills sync on Vercel cron; 12 h alert | F1 | Agent | Before floor days resume 2027-02-02 |
 | 4 | Backup restore drill (WS9-11a); roster check (WS9-13) | A4, F3 | Owner | By 2027-01-08 |
@@ -168,7 +172,7 @@ Items 7 and 8 exceed "small fixes only" in the W3 release rules, so each needs t
 
 ## 7. What to revisit as it grows
 
-- **More than about 10 times today's traffic, or search still failing after item 8:** a larger database instance, then a dedicated search index.
+- **More than about 10 times today's traffic, or search still failing after items 1a and 8:** a dedicated search index.
 - **500 accounts, or a partner that needs a recovery point:** point-in-time recovery (already the trigger in DEFERRED.md).
 - **A LegiScan month above 5,000 queries by the 15th:** the paid tier (existing trigger).
 - **A partner contract with an uptime commitment:** A1 becomes a promise, and one maintainer is no longer enough.

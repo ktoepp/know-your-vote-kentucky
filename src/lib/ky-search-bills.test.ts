@@ -1,7 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { fetchKyBillsMatchingSearch } from './ky-search-bills';
+import { couldMatchKyBillNumber, couldMatchKySessionName, fetchKyBillsMatchingSearch } from './ky-search-bills';
 
 const SESSION = '2026 Regular Session';
 const TIMEOUT = { code: '57014', message: 'canceling statement due to statement timeout' };
@@ -79,5 +79,34 @@ describe('fetchKyBillsMatchingSearch when every query succeeds', () => {
   test('is not reported as partial, and an empty result stays empty', async () => {
     assert.deepEqual(await search((leg) => (leg === 'title' ? ok(bill('3')) : ok())), { ids: ['3'], failures: [] });
     assert.deepEqual(await search(() => ok()), { ids: [], failures: [] });
+  });
+});
+
+describe('scans skipped because they cannot match', () => {
+  test('bill-number fragments', () => {
+    for (const q of ['HB1', 'hb', 'HCR23', 'B12', '208', 'TAX']) assert.equal(couldMatchKyBillNumber(q), true, q);
+    for (const q of ['', 'KRATOM', 'PROPERTYTAXRELIEF', 'HB1A']) assert.equal(couldMatchKyBillNumber(q), false, q);
+  });
+
+  test('every fragment of a real session label is still searched', () => {
+    for (const label of ['2026 Regular Session', '2018 Special Session']) {
+      for (let i = 0; i < label.length; i++) {
+        for (let j = i + 3; j <= label.length; j++) {
+          const q = label.slice(i, j).trim();
+          if (q.length >= 3) assert.equal(couldMatchKySessionName(q), true, q);
+        }
+      }
+    }
+    for (const q of ['kratom', 'property tax relief', '2026 budget']) assert.equal(couldMatchKySessionName(q), false, q);
+  });
+
+  test('a topic search does not scan bill numbers or session names', async () => {
+    const legs: string[] = [];
+    await search((leg) => {
+      legs.push(leg);
+      return ok();
+    });
+    assert.ok(legs.includes('title') && legs.includes('description') && legs.includes('ai_summary'));
+    assert.ok(!legs.includes('bill_number') && !legs.includes('session'));
   });
 });
