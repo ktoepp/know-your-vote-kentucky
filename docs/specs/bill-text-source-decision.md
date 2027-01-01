@@ -36,13 +36,13 @@ Extraction took between 6 ms and 1.9 s. The cap is 800,000 characters (about 220
 
 | What | Cost |
 |---|---|
-| One summary from bill text | about $0.023 (about $0.006 from the description) |
-| A session like 2025, including rewrites when a bill changes | about $48 |
-| Peak month (February) | about $29 |
-| WS3-10: 144 enacted 2026 bills that changed | about $9 |
-| 20-bill evaluation (`fixtures/ai-eval/bills-20.json`), which has 4 very long bills | about $1.75 |
+| One summary from bill text, with its fact-check | about $0.038 (about $0.015 from the description) |
+| A session like 2025, including rewrites when a bill changes | about $77 |
+| Peak month (February) | about $47 |
+| WS3-10: 144 enacted 2026 bills that changed | about $13 |
+| 20-bill evaluation (`fixtures/ai-eval/bills-20.json`), which has 4 very long bills | about $2.60 |
 
-These figures come from character counts. They include long bills read in full: 13 documents in 2025 had PDFs over 450 KB, which adds about $2.40 to a session like 2025. A budget-year session like 2026 had 44, which adds about $10.
+These figures come from character counts. They include long bills read in full: 13 documents in 2025 had PDFs over 450 KB, which adds about $3 to a session like 2025. A budget-year session like 2026 had 44, which adds about $14. The fact-check reads the bill from the prompt cache, at a tenth of the input price. The cost with the fact-check has not been measured yet.
 
 ## First evaluation (2027-01-01, dry run, nothing saved)
 
@@ -54,3 +54,9 @@ These figures come from character counts. They include long bills read in full: 
 - **HB 757:** the cap was 200,000 characters, so this act, HB 500, HB 895 and HB 904 used the description. HB 757's gives a premium cigar tax of 15% up to 60 cents, and the act says 6%. The cap is now 800,000.
 - **HB 876:** the summary left out that the bill covers only property the customer owns. The prompt now asks for limiting conditions.
 - **SB 122:** the summary said the bill adds a kind of treatment order that an existing law, repealed by the same bill, already allowed. The prompt now covers that case.
+
+## Second evaluation (2027-01-01, dry run, nothing saved)
+
+20 of 20 summaries were written from bill text for $1.65. Every sentence was compared with a quote from its bill: 7 matched, 7 stated something wrong, and 6 had a smaller wording problem. The first evaluation's largest errors were gone. What remained were single details, such as "may" for "shall" (SB 22), a deadline applied to the wrong people (HB 895), a dollar amount tied to the wrong purpose (SB 197) and a scope the bill does not have (HB 500).
+
+Two changes followed. Summaries are shorter, at most 3 sentences and 75 words. A second call then checks each sentence against the bill, with word-for-word quotes, and corrects or drops it. Code drops any sentence whose quotes are not in the bill, and a summary that was not checked is never stored. The real model has not run these changes yet.

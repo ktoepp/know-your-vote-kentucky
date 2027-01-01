@@ -122,11 +122,16 @@ export async function generateBillSummary(bill: KYBill): Promise<string> {
 /** Written to `ky_bills.ai_summary_prompt_version`. NULL there means the legacy v1 prompt. */
 export const BILL_SUMMARY_PROMPT_VERSION = 2;
 const BILL_SUMMARY_TOOL = 'record_bill_summary';
+const FACT_CHECK_TOOL = 'record_fact_check';
+const DRAFT_MAX_TOKENS = 800;
+const FACT_CHECK_MAX_TOKENS = 3_000;
+/** Output tokens one summary can use across both calls, for spend limits. */
+export const BILL_SUMMARY_MAX_OUTPUT_TOKENS = DRAFT_MAX_TOKENS + FACT_CHECK_MAX_TOKENS;
 /** A shorter quote ("the", "a person") would match almost any bill. */
 const MIN_EVIDENCE_CHARS = 20;
 
 const SYSTEM_PROMPT_V2 = `You are a non-partisan civic education assistant for Know Your Vote Kentucky.
-You write plain-language summaries of Kentucky bills for voters and record them with the ${BILL_SUMMARY_TOOL} tool.
+You write plain-language summaries of Kentucky bills for voters, and you check them against the bill.
 
 How to read Kentucky bill text:
 - ${ADDED_OPEN}text${ADDED_CLOSE} is language the bill ADDS to current law.
@@ -138,7 +143,10 @@ How to read Kentucky bill text:
 - "is repealed" means the bill removes that statute. If the bill also creates a section on the same subject, it replaces that law. Do not call it new.
 
 Rules:
-- summary: 2 to 4 sentences and no more than 110 words on what the bill changes, in plain language. Lead with the most significant change. If the bill is long, cover its main effects and do not imply the list is complete.
+- summary: 1 to 3 sentences and no more than 75 words on what the bill changes, in plain language. Lead with the most significant change. Each sentence must make sense on its own.
+- Fewer details are better than a wrong one. If the bill is long, describe its two or three main effects and do not imply the list is complete.
+- Keep the force of each rule: "shall" is a requirement, "may" is a choice, and a waiver or exception changes both. Do not turn a rule for some people into a rule for all of them.
+- Say who a deadline binds and what each dollar amount is for. A deadline for an agency to write rules is not a deadline for the public.
 - Say only what the source says. Do not add a reason, benefit, drawback or likely result that the source does not state.
 - Keep any condition that limits who or what the bill covers, such as a rule that applies only to property owners.
 - Use ONLY the source given in the message and, when present, the editor-verified notes, which a human editor confirmed against the official text. Do not use outside knowledge.
@@ -166,24 +174,65 @@ export type BillSummaryInputV2 = {
 export function buildBillSummaryRequestV2(
   input: BillSummaryInputV2,
 ): Anthropic.MessageCreateParamsNonStreaming {
+  return {
+    ...billSummaryRequestBase(input),
+    max_tokens: DRAFT_MAX_TOKENS,
+    messages: [{ role: 'user', content: `Write the summary and record it with the ${BILL_SUMMARY_TOOL} tool.` }],
+    // claude-sonnet-4-6 accepts a forced tool. Newer models reject it with a 400, so a
+    // model switch must change this to `auto` or structured outputs.
+    tool_choice: { type: 'tool', name: BILL_SUMMARY_TOOL },
+  };
+}
+
+/**
+ * The second call: checks the draft sentence by sentence against the same source. The
+ * system blocks and tools match the first call exactly, so the bill is read from the cache.
+ */
+export function buildFactCheckRequest(
+  input: BillSummaryInputV2,
+  draft: string,
+): Anthropic.MessageCreateParamsNonStreaming {
+  return {
+    ...billSummaryRequestBase(input),
+    max_tokens: FACT_CHECK_MAX_TOKENS,
+    messages: [
+      {
+        role: 'user',
+        content: `Another writer drafted this summary. Assume it contains mistakes.
+
+<draft>
+${draft}
+</draft>
+
+Check every sentence against the source and record the result with the ${FACT_CHECK_TOOL} tool, one entry per sentence, in order:
+- evidence: 1 to 4 short passages that together support every claim in the sentence, each copied word for word from one place in the source, without "..." or other changes.
+- problem: compare the sentence with those passages word by word. Name anything the passages do not support, or null. Look for: current law described as new; "may" where the source says "shall", or the reverse; "all" where the source covers some; an exception, waiver or condition left out that changes who is covered; a deadline applied to the wrong people; a dollar amount tied to the wrong purpose; two separate rules joined into one; an allegation called a finding; a power the source does not grant; a comment on meaning or effect that the source does not make.
+- final_sentence: the sentence, corrected so the passages support every word. Prefer removing a doubtful detail to rewording it. Use null to drop the sentence. Follow all the rules for a summary.`,
+      },
+    ],
+    tool_choice: { type: 'tool', name: FACT_CHECK_TOOL },
+  };
+}
+
+/** What both calls share. Any difference here would stop the second call reading the cache. */
+function billSummaryRequestBase(input: BillSummaryInputV2) {
   const source = input.text
     ? `Official bill text (${input.text.versionLabel} version${input.text.date ? `, dated ${input.text.date}` : ''}):\n<bill_text>\n${input.text.body}\n</bill_text>`
     : `Source: the LRC description of the bill as introduced:\n<description>\n${input.description?.trim() || '(none)'}\n</description>`;
   const notes = input.editorNotes?.trim();
   return {
     model: KY_CONTENT_MODEL,
-    max_tokens: 800,
-    system: SYSTEM_PROMPT_V2,
-    messages: [
+    system: [
+      { type: 'text', text: SYSTEM_PROMPT_V2 },
       {
-        role: 'user',
-        content: [
+        type: 'text',
+        text: [
           `Bill number: ${input.billNumber}`,
           `Title: ${input.title}`,
           ...(notes ? [`Editor-verified notes: ${notes}`] : []),
           source,
-          `Record the summary with the ${BILL_SUMMARY_TOOL} tool.`,
         ].join('\n\n'),
+        cache_control: { type: 'ephemeral' },
       },
     ],
     tools: [
@@ -200,11 +249,30 @@ export function buildBillSummaryRequestV2(
           required: ['summary', 'who_may_affect', 'audience_evidence'],
         },
       },
+      {
+        name: FACT_CHECK_TOOL,
+        description: 'Records the check of each sentence of a drafted summary against the source.',
+        input_schema: {
+          type: 'object',
+          properties: {
+            sentences: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  evidence: { type: 'array', items: { type: 'string' } },
+                  problem: { type: ['string', 'null'] },
+                  final_sentence: { type: ['string', 'null'] },
+                },
+                required: ['evidence', 'problem', 'final_sentence'],
+              },
+            },
+          },
+          required: ['sentences'],
+        },
+      },
     ],
-    // claude-sonnet-4-6 accepts a forced tool. Newer models reject it with a 400, so a
-    // model switch must change this to `auto` or structured outputs.
-    tool_choice: { type: 'tool', name: BILL_SUMMARY_TOOL },
-  };
+  } satisfies Partial<Anthropic.MessageCreateParamsNonStreaming>;
 }
 
 function normalizeForEvidence(s: string): string {
@@ -240,39 +308,79 @@ function isRecordedSummary(v: unknown): v is RecordedSummary {
   );
 }
 
+type CheckedSentence = { evidence: string[]; problem: string | null; final_sentence: string | null };
+
+function isFactCheck(v: unknown): v is { sentences: CheckedSentence[] } {
+  const sentences = (v as { sentences?: unknown } | null)?.sentences;
+  return (
+    Array.isArray(sentences) &&
+    sentences.every(
+      (c) =>
+        typeof c === 'object' &&
+        c !== null &&
+        Array.isArray(c.evidence) &&
+        c.evidence.every((e: unknown) => typeof e === 'string') &&
+        (c.final_sentence === null || typeof c.final_sentence === 'string'),
+    )
+  );
+}
+
+/** Keeps only the checked sentences whose every quote really is in the source. */
+export function supportedSummary(sentences: CheckedSentence[], source: string): string {
+  return sentences
+    .filter((c) => c.evidence.length > 0 && c.evidence.every((quote) => evidenceInSource(quote, source)))
+    .map((c) => c.final_sentence?.trim() ?? '')
+    .filter(Boolean)
+    .join(' ');
+}
+
 export type BillSummaryResultV2 =
   | { aiSummary: string; basis: 'bill_text' | 'description'; costUsd: number | null }
   | { unavailable: string; costUsd: number | null };
 
-/** Generates a v2 summary. Never throws: a failure returns a sentinel, which callers must not store. */
+/**
+ * Drafts a v2 summary, then checks it against the source in a second call. Never throws:
+ * a failure of either call returns a sentinel, which callers must not store. A draft that
+ * was not checked is never returned.
+ */
 export async function generateBillSummaryV2(
   input: BillSummaryInputV2,
   anthropic: { messages: Pick<Anthropic['messages'], 'create'> } | null = getClient(),
 ): Promise<BillSummaryResultV2> {
   if (!anthropic) return { unavailable: SUMMARY_UNAVAILABLE_SENTINELS[0], costUsd: 0 };
-  let message: Anthropic.Message;
+  let costUsd: number | null = 0;
+  /** The forced tool's input, or null for a reply that is not a complete tool call. */
+  const call = async (request: Anthropic.MessageCreateParamsNonStreaming): Promise<unknown> => {
+    const message = await anthropic.messages.create(request, { timeout: 90_000 });
+    const callUsd = estimateAnthropicCallUsd(KY_CONTENT_MODEL, message.usage);
+    costUsd = costUsd === null || callUsd === null ? null : costUsd + callUsd;
+    const block = message.content.find((b) => b.type === 'tool_use');
+    // A reply cut off at max_tokens can still hold a parseable but partial input.
+    return message.stop_reason === 'max_tokens' || block?.type !== 'tool_use' ? null : block.input;
+  };
+  const unusable = () => ({ unavailable: SUMMARY_UNAVAILABLE_SENTINELS[1], costUsd });
+
   try {
-    message = await anthropic.messages.create(buildBillSummaryRequestV2(input), { timeout: 60_000 });
+    const draft = await call(buildBillSummaryRequestV2(input));
+    if (!isRecordedSummary(draft)) return unusable();
+    const check = await call(buildFactCheckRequest(input, draft.summary.trim()));
+    if (!isFactCheck(check)) return unusable();
+
+    const source = [input.text?.body ?? input.description ?? '', input.editorNotes ?? ''].join('\n');
+    const summary = supportedSummary(check.sentences, source);
+    if (!summary) return unusable();
+    const audience = draft.who_may_affect?.trim();
+    const keepAudience = !!audience && evidenceInSource(draft.audience_evidence, source);
+    return {
+      aiSummary: summary + (keepAudience ? `\n\n${AUDIENCE_CLAUSE_LABEL} ${audience}` : ''),
+      basis: input.text ? 'bill_text' : 'description',
+      costUsd,
+    };
   } catch (err) {
     const status = err instanceof Anthropic.APIError ? err.status : undefined;
     console.error('[KY-Content] Error generating summary:', err instanceof Error ? err.message : err);
-    return { unavailable: SUMMARY_UNAVAILABLE_SENTINELS[status === 429 ? 2 : 3], costUsd: 0 };
+    return { unavailable: SUMMARY_UNAVAILABLE_SENTINELS[status === 429 ? 2 : 3], costUsd };
   }
-  const costUsd = estimateAnthropicCallUsd(KY_CONTENT_MODEL, message.usage);
-  const block = message.content.find((b) => b.type === 'tool_use');
-  // A reply cut off at max_tokens can still hold a parseable but partial input.
-  if (message.stop_reason === 'max_tokens' || block?.type !== 'tool_use' || !isRecordedSummary(block.input)) {
-    return { unavailable: SUMMARY_UNAVAILABLE_SENTINELS[1], costUsd };
-  }
-  const recorded = block.input;
-  const audience = recorded.who_may_affect?.trim();
-  const source = input.text?.body ?? input.description ?? '';
-  const keepAudience = !!audience && evidenceInSource(recorded.audience_evidence, source);
-  return {
-    aiSummary: recorded.summary.trim() + (keepAudience ? `\n\n${AUDIENCE_CLAUSE_LABEL} ${audience}` : ''),
-    basis: input.text ? 'bill_text' : 'description',
-    costUsd,
-  };
 }
 
 /** AI-generated plain-language summary of a local ordinance */

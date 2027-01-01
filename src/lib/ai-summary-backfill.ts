@@ -14,18 +14,18 @@ import { billTextVersionLabel } from './ai-summary-basis';
 import { estimateAnthropicCallUsd } from './anthropic-model';
 import { hasUsableText, type createBillTextStore } from './bill-text-store';
 import {
+  BILL_SUMMARY_MAX_OUTPUT_TOKENS,
   BILL_SUMMARY_PROMPT_VERSION,
   type BillSummaryInputV2,
   type BillSummaryResultV2,
 } from './ky-content-generation';
 
-/** About one average text-based summary on claude-sonnet-4-6. See docs/specs/bill-text-source-decision.md. */
-export const AVERAGE_SUMMARY_USD = 0.023;
+/** About one average text-based summary and its check on claude-sonnet-4-6. See docs/specs/bill-text-source-decision.md. */
+export const AVERAGE_SUMMARY_USD = 0.038;
 /** Alert when more than this share of fetches fail. */
 const FETCH_ERROR_ALERT_SHARE = 0.05;
-const MAX_OUTPUT_TOKENS = 800;
-/** System prompt, tool definition and message wrapper. */
-const PROMPT_OVERHEAD_TOKENS = 1_500;
+/** System prompt, tool definitions and message wrappers of both calls. */
+const PROMPT_OVERHEAD_TOKENS = 4_000;
 /** Low for English, so the reserved cost errs high. */
 const CHARS_PER_TOKEN = 3;
 
@@ -171,8 +171,10 @@ export async function runSummaryBackfill(
       (row.editor_notes?.length ?? 0);
     const reserve =
       estimateAnthropicCallUsd(model, {
-        input_tokens: inputChars / CHARS_PER_TOKEN + PROMPT_OVERHEAD_TOKENS,
-        output_tokens: MAX_OUTPUT_TOKENS,
+        input_tokens: PROMPT_OVERHEAD_TOKENS,
+        cache_creation_input_tokens: inputChars / CHARS_PER_TOKEN,
+        cache_read_input_tokens: inputChars / CHARS_PER_TOKEN,
+        output_tokens: BILL_SUMMARY_MAX_OUTPUT_TOKENS,
       }) ?? 0;
     if (result.spentUsd + reservedUsd + reserve > maxUsd) {
       result.deferred += 1;

@@ -7,6 +7,7 @@ import type { KYBill } from "@/types/kentucky";
 import {
   buildBillSummaryRequestV2,
   buildBillSummaryUserPrompt,
+  buildFactCheckRequest,
   evidenceInSource,
   generateBillSummaryV2,
 } from "./ky-content-generation";
@@ -52,10 +53,13 @@ const input = {
   },
 };
 type Create = Parameters<typeof generateBillSummaryV2>[1];
-function client(reply: unknown, stop_reason = "tool_use"): Create {
+/** Answers each call with the next reply, and the last one again after that. */
+function client(replies: unknown[], stop_reason = "tool_use"): Create {
+  let n = 0;
   return {
     messages: {
       create: async () => {
+        const reply = replies[Math.min(n++, replies.length - 1)];
         if (reply instanceof Error) throw reply;
         return { stop_reason, content: reply, usage: { input_tokens: 10_000, output_tokens: 500 } };
       },
@@ -63,11 +67,19 @@ function client(reply: unknown, stop_reason = "tool_use"): Create {
   } as unknown as Create;
 }
 const toolUse = (fields: object) => [{ type: "tool_use", id: "t", name: "record_bill_summary", input: fields }];
+const checked = (...sentences: object[]) => [
+  { type: "tool_use", id: "c", name: "record_fact_check", input: { sentences } },
+];
+const supported = {
+  evidence: ["Kentucky coffeetree and the tulip poplar"],
+  problem: null,
+  final_sentence: "It adds a second state tree.",
+};
 const good = { summary: "It adds a second state tree.", who_may_affect: "nurseries" };
 
 describe("buildBillSummaryRequestV2", () => {
   const content = (i: Parameters<typeof buildBillSummaryRequestV2>[0]) =>
-    String(buildBillSummaryRequestV2(i).messages[0].content);
+    JSON.stringify(buildBillSummaryRequestV2(i).system);
 
   test("forces the tool, names the version, and sends no status", () => {
     const req = buildBillSummaryRequestV2(input);
@@ -102,32 +114,57 @@ describe("evidenceInSource", () => {
   });
 });
 
+describe("buildFactCheckRequest", () => {
+  test("repeats the first call's prefix exactly, so the bill is read from the cache", () => {
+    const draft = buildBillSummaryRequestV2(input);
+    const check = buildFactCheckRequest(input, "It adds a second state tree.");
+    assert.deepEqual(check.system, draft.system);
+    assert.deepEqual(check.tools, draft.tools);
+    assert.deepEqual(check.tool_choice, { type: "tool", name: "record_fact_check" });
+    assert.ok(String(check.messages[0].content).includes("It adds a second state tree."));
+  });
+});
+
 describe("generateBillSummaryV2", () => {
-  test("keeps an audience clause backed by a quote, and prices the call", async () => {
-    const r = await generateBillSummaryV2(
-      input,
-      client(toolUse({ ...good, audience_evidence: "A nursery shall pay twenty-five dollars" })),
-    );
+  const draft = toolUse({ ...good, audience_evidence: "A nursery shall pay twenty-five dollars" });
+
+  test("keeps an audience clause backed by a quote, and prices both calls", async () => {
+    const r = await generateBillSummaryV2(input, client([draft, checked(supported)]));
     assert.deepEqual(r, {
       aiSummary: "It adds a second state tree.\n\nWho it may affect: nurseries",
       basis: "bill_text",
-      costUsd: 0.0375,
+      costUsd: 0.075,
     });
   });
   test("drops an audience clause whose quote is not in the text", async () => {
-    const r = await generateBillSummaryV2(
-      input,
-      client(toolUse({ ...good, audience_evidence: "Every nursery must register with the state" })),
-    );
+    const unbacked = toolUse({ ...good, audience_evidence: "Every nursery must register with the state" });
+    const r = await generateBillSummaryV2(input, client([unbacked, checked(supported)]));
     assert.equal("aiSummary" in r && r.aiSummary, "It adds a second state tree.");
   });
-  test("returns a sentinel, never a summary, for a bad reply", async () => {
-    const full = toolUse({ ...good, audience_evidence: null });
+  test("uses the corrected sentence and drops any without real quotes", async () => {
+    const r = await generateBillSummaryV2(
+      input,
+      client([
+        toolUse({ ...good, who_may_affect: null, audience_evidence: null }),
+        checked(
+          { evidence: ["A nursery shall pay twenty-five dollars"], problem: "says may", final_sentence: "A nursery must pay $25." },
+          { evidence: ["Every nursery must register"], problem: null, final_sentence: "Invented quote." },
+          { evidence: [], problem: null, final_sentence: "No quote." },
+          { evidence: ["A nursery shall pay twenty-five dollars"], problem: "unsupported", final_sentence: null },
+        ),
+      ]),
+    );
+    assert.equal("aiSummary" in r && r.aiSummary, "A nursery must pay $25.");
+  });
+  test("returns a sentinel, never a summary or an unchecked draft", async () => {
     for (const c of [
-      client([{ type: "text", text: "Here is a summary." }]),
-      client(toolUse({ summary: "  ", who_may_affect: null, audience_evidence: null })),
-      client(full, "max_tokens"),
-      client(new Error("overloaded")),
+      client([[{ type: "text", text: "Here is a summary." }]]),
+      client([toolUse({ summary: "  ", who_may_affect: null, audience_evidence: null })]),
+      client([draft], "max_tokens"),
+      client([new Error("overloaded")]),
+      client([draft, new Error("overloaded")]),
+      client([draft, [{ type: "text", text: "Looks fine." }]]),
+      client([draft, checked({ ...supported, final_sentence: null })]),
       null,
     ]) {
       assert.ok("unavailable" in (await generateBillSummaryV2(input, c)));
