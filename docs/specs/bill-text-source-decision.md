@@ -28,7 +28,7 @@ The LRC needs an exception to the operating manual's "no new crawl targets" rule
 | SB 197 (enrolled) | about 101,000 |
 | HB 500 (budget) | about 373,000 |
 
-Extraction took between 6 ms and 1.9 s. The cap is 200,000 characters (about 50,000 tokens). Of the bills measured, only the budget is over it, and bills over the cap use the official description.
+Extraction took between 6 ms and 1.9 s. The cap is 200,000 characters (about 50,000 tokens). Of the bills measured here, only the budget is over it. In the 20-bill evaluation, 4 were (HB 500, HB 757, HB 895 and HB 904). Bills over the cap use the official description, which describes the bill as introduced.
 
 `unpdf` 3.1.1 (MIT, no dependencies) was chosen over `pdfjs-dist` (37 MB installed). It is a devDependency, so nothing under `src/app` may import it.
 
@@ -42,4 +42,14 @@ Extraction took between 6 ms and 1.9 s. The cap is 200,000 characters (about 50,
 | WS3-10: 144 enacted 2026 bills that changed | about $6.50 |
 | 20-bill evaluation (`fixtures/ai-eval/bills-20.json`) | at most $1 |
 
-Token counts come from character counts, not real calls. The time per call is also unmeasured. The scheduled job assumes 10 s, and the evaluation should confirm both.
+These figures come from character counts.
+
+## First evaluation (2027-01-01, dry run, nothing saved)
+
+20 of 20 summaries were written in 40 s for $0.49, about $0.025 each. The read against each bill's text found errors, so prompt v2 and the extractor changed before any summary was stored:
+
+- **HB 152:** the LRC printed a long deletion without its opening bracket, so deleted law read as current law. The extractor now reads the strike-through lines and restores a missing bracket.
+- **SB 22:** the model combined two separate course limits into one wrong number. The prompt now forbids combining numbers.
+- **HB 500, HB 282, HB 313:** the summaries commented on the source or added an effect the bill does not state. The prompt now forbids both.
+- **HB 876:** the summary left out that the bill covers only property the customer owns. The prompt now asks for limiting conditions.
+- **SB 122:** the summary said the bill adds a kind of treatment order that an existing law, repealed by the same bill, already allowed. The prompt now covers that case.

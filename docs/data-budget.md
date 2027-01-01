@@ -30,7 +30,7 @@ Five lines for partner conversations (WS8-10). Every figure is an estimate; WS4-
 | LegiScan, any other caller (scripts, WP tags) | as above | as above | as above | 0; must pass `--budget=N`. Above 1,000 needs owner approval | `legiscan-run-budget.ts` (WS4-03a); `--owner-approved`: WS4-03b | Owner, per run |
 | Kentucky LRC site | public site, no API, no published limit | serial, at most 1 request/s per host | none yet; WS4-10 makes an empty parse an error | none | planned: WS4-09a (`DATA_BUDGET.lrc`) | Owner |
 | Open States | none published [verify on the account page] | about 6 calls a day | 7-day zero-yield alarm (existing) | none | up to 3 attempts per request (`MAX_RETRIES`, `src/lib/ky-openstates-client.ts`); no counter | Owner |
-| Anthropic | pay as you go | Console monthly limit $40 (PROPOSED) | Console usage page | `--limit=N`, `--max-usd=N` (default 5) | `scripts/backfill-bill-summaries.ts` flags; Console limit set by the owner (WS4-07) | Owner |
+| Anthropic | pay as you go | Console monthly limit $50 | Console usage page | `--limit=N`, `--max-usd=N` (default 5) | `scripts/backfill-bill-summaries.ts` flags; Console limit, set by the owner | Owner |
 | Resend | free tier, about 100 emails/day (D4) | 70 logged sends a day plus a reserve of 30 | none in code | none | planned: WS7-09c daily send budget | Owner |
 | Mapbox | free tier, about 50k loads (D4) | under the free tier | none | none | none | Owner |
 | PostHog, Sentry, GitHub Actions | [verify on the vendor's pricing page] | under the free tier | none | none | none | Owner |
@@ -106,7 +106,7 @@ No published rate limit is known to us [verify on the account page]. About 6 cal
 
 ## Anthropic
 
-- **Monthly spend limit:** $40 in the Anthropic Console (PROPOSED; the owner sets it in WS4-07). It covers WS3's in-session estimate for grounded summaries (about $27 in February and $17 in March, see [`bill-text-source-decision.md`](specs/bill-text-source-decision.md)) plus WS3-10's one-time spend of at most $10.
+- **Monthly spend limit:** $50 in the Anthropic Console (set by the owner, confirmed 2027-01-01). It covers WS3's in-session estimate for grounded summaries (about $27 in February and $17 in March, see [`bill-text-source-decision.md`](specs/bill-text-source-decision.md)) plus WS3-10's one-time spend of at most $10.
 - **Per-run stops:** `--limit=200` and `--max-usd` (default $5) on the summary run. `--plan` prints the count and cost without spending anything. Agents never launch a backfill.
 - **Where to read spend:** the Console usage page.
 - **Model:** `claude-sonnet-4-6`, set only in [`src/lib/anthropic-model.ts`](../src/lib/anthropic-model.ts) (`KY_DEFAULT_ANTHROPIC_MODEL`).

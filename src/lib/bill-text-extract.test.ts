@@ -2,7 +2,7 @@ import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { extractBillText, printedTypeFromHeader, renderLine } from "./bill-text-extract";
+import { extractBillText, printedTypeFromHeader, renderLine, restoreDeletionBrackets } from "./bill-text-extract";
 
 const fixture = (name: string) => readFile(path.join(process.cwd(), "fixtures/lrc/bill-text", name));
 
@@ -32,6 +32,15 @@ describe("extractBillText on real LRC PDFs", () => {
     assert.equal(r.text.split("{+").length, r.text.split("+}").length);
   });
 
+  test("deletion printed without its opening bracket is still marked as deleted", async () => {
+    const r = await extractBillText(await fixture("26rs-hb152-orig.pdf"));
+    // The LRC printed this strike-through passage with a closing bracket only.
+    assert.ok(r.text.includes("of net income+} [As used in this subsection:"), r.text.slice(0, 2500));
+    assert.ok(r.text.includes("The annual process shall continue until the income tax rate is\nzero.]"));
+    assert.equal(r.text.split("[").length, r.text.split("]").length);
+    assert.ok(!r.text.includes("Jacketed"), "drafting footer was left in");
+  });
+
   test("rejects bytes that are not a PDF", async () => {
     await assert.rejects(extractBillText(new TextEncoder().encode("<html></html>")));
   });
@@ -53,4 +62,13 @@ test("renderLine merges adjacent added runs and keeps spaces outside the marks",
     { str: "stay", added: false },
   ]);
   assert.equal(line, "The {+new words+} stay");
+});
+
+test("restoreDeletionBrackets adds only the missing bracket", () => {
+  const text = (runs: { str: string; struck?: boolean }[], open = { depth: 0, restored: false }) =>
+    restoreDeletionBrackets(runs.map((r) => ({ added: false, ...r })), open).map((r) => r.str).join("");
+  assert.equal(text([{ str: "a " }, { str: "old", struck: true }, { str: " b" }]), "a [old] b");
+  assert.equal(text([{ str: "a [" }, { str: "old", struck: true }, { str: "] b" }]), "a [old] b");
+  assert.equal(text([{ str: "a " }, { str: "[old]", struck: true }, { str: " b" }]), "a [old] b");
+  assert.equal(text([{ str: "a " }, { str: "old", struck: true }, { str: "] b" }]), "a [old] b");
 });

@@ -133,14 +133,19 @@ How to read Kentucky bill text:
 - [text] in square brackets is language the bill DELETES from current law.
 - In a section that says a statute "is amended to read as follows", every word outside those marks is CURRENT LAW, printed for context. The bill does not create it. Never describe unmarked text in such a section as something the bill does.
 - A section that creates a new section of KRS, a budget, a resolution, or a section that is not amending an existing statute is the bill's own language throughout, whether or not it is marked.
-- "is repealed" means the bill removes that statute.
+- **[text]** in double asterisks is language the Governor vetoed. It is not part of the law.
+- When added language repeats language the bill deletes nearby, the bill only moves it. That is current law, not a change.
+- "is repealed" means the bill removes that statute. If the bill also creates a section on the same subject, it replaces that law. Do not call it new.
 
 Rules:
-- summary: 2-3 sentences on what the bill changes, in plain language, and why it matters to Kentuckians. Lead with the most significant change. If the bill is long, cover its main effects and do not imply the list is complete.
+- summary: 2 to 4 sentences and no more than 110 words on what the bill changes, in plain language. Lead with the most significant change. If the bill is long, cover its main effects and do not imply the list is complete.
+- Say only what the source says. Do not add a reason, benefit, drawback or likely result that the source does not state.
+- Keep any condition that limits who or what the bill covers, such as a rule that applies only to property owners.
 - Use ONLY the source given in the message and, when present, the editor-verified notes, which a human editor confirmed against the official text. Do not use outside knowledge.
 - Describe the version you are given. If the bill text and the title or description disagree, follow the bill text.
-- State numbers, dollar amounts, ages, dates and deadlines exactly as the source gives them, and leave out any you are unsure of.
+- State numbers, dollar amounts, ages, dates and deadlines exactly as the source gives them, and leave out any you are unsure of. Never add up or combine numbers, and keep the period or group each number applies to.
 - Match the breadth of the source. Do not narrow a broad noun or add groups the source does not name.
+- Do not mention the source itself, such as whether the full text was available or what could not be confirmed.
 - Do not include status or procedure: chamber, committee, hearing dates, vote counts, or whether the bill has passed. The page shows those separately.
 - who_may_affect: a short phrase naming only the people or organizations the bill directly gives a new duty, right, penalty, benefit or eligibility rule. Use null when that is unclear, and for resolutions that only honor someone or set a chamber's own rules.
 - audience_evidence: one short passage of the source, copied word for word, that shows the bill affects them. Use null when who_may_affect is null.
@@ -163,7 +168,7 @@ export function buildBillSummaryRequestV2(
 ): Anthropic.MessageCreateParamsNonStreaming {
   const source = input.text
     ? `Official bill text (${input.text.versionLabel} version${input.text.date ? `, dated ${input.text.date}` : ''}):\n<bill_text>\n${input.text.body}\n</bill_text>`
-    : `The full bill text is not available. Source: the LRC description of the bill as introduced:\n<description>\n${input.description?.trim() || '(none)'}\n</description>`;
+    : `Source: the LRC description of the bill as introduced:\n<description>\n${input.description?.trim() || '(none)'}\n</description>`;
   const notes = input.editorNotes?.trim();
   return {
     model: KY_CONTENT_MODEL,

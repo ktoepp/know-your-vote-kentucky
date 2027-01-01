@@ -78,7 +78,9 @@ describe("buildBillSummaryRequestV2", () => {
   });
   test("labels a description fallback as one", () => {
     const c = content({ ...input, text: null });
-    assert.ok(c.includes("The full bill text is not available."));
+    assert.ok(c.includes("Source: the LRC description of the bill as introduced:"));
+    // The model repeated "not available" to readers, which was untrue for bills over the length cap.
+    assert.ok(!c.includes("not available"));
     assert.ok(c.includes("Name a state tree."));
   });
   test("includes editor notes only when present", () => {

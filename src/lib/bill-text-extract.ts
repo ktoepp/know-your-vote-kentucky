@@ -7,11 +7,15 @@
  * Plain extraction keeps the brackets but loses the bold italic, which would make
  * existing law look like something the bill does. So added language is wrapped in
  * {+ +} markers, which prompt v2 explains to the model.
+ *
+ * The LRC sometimes prints a deletion without its opening or closing bracket (2026 HB 152),
+ * and only the line through the words shows that they are deleted. Those strike-through
+ * lines are read from the page's drawing commands and used to restore a missing bracket.
  */
-import { getDocumentProxy } from 'unpdf';
+import { getDocumentProxy, getResolvedPDFJS } from 'unpdf';
 import { ADDED_CLOSE, ADDED_OPEN } from './bill-text-markers';
 
-export const BILL_TEXT_EXTRACTOR = 'unpdf@3.1.1/v1';
+export const BILL_TEXT_EXTRACTOR = 'unpdf@3.1.1/v2';
 
 export type ExtractedBillText = {
   text: string;
@@ -25,7 +29,10 @@ export type ExtractedBillText = {
   printedType: 'Introduced' | 'Engrossed' | 'Enrolled' | null;
 };
 
-type Run = { str: string; added: boolean };
+type Run = { str: string; added: boolean; struck?: boolean };
+
+/** A thin horizontal line drawn on the page: an underline or a strike-through. */
+type Rule = { x1: number; x2: number; y: number };
 
 const HEADER_RE = /^UNOFFICIAL COPY\b/;
 const PAGE_FURNITURE: readonly RegExp[] = [
@@ -34,9 +41,12 @@ const PAGE_FURNITURE: readonly RegExp[] = [
   /^[A-Z]{2,3}\d{6}\.\d+ - \d+ - \S+/,
   /^Legislative Research Commission PDF Version$/,
   /^\d{1,4}$/,
+  /^[A-Z]{2,} \d{1,2}\/\d{1,2}\/\d{4} \d{1,2}:\d{2} [AP]M\b/,
 ];
 /** Printed line numbers sit in the left margin, left of every body line (body starts at 108). */
 const LINE_NUMBER_MAX_X = 100;
+/** Underlines and strike-throughs are drawn as filled boxes under 1.5 points tall. */
+const RULE_MAX_HEIGHT = 2;
 
 /** Maps the header's suffix ("26 RS SB 70/GA", "26 RS BR 941") to a LegiScan text type. */
 export function printedTypeFromHeader(header: string): ExtractedBillText['printedType'] {
@@ -45,6 +55,36 @@ export function printedTypeFromHeader(header: string): ExtractedBillText['printe
   if (suffix === 'GA') return 'Engrossed';
   if (suffix === 'EN') return 'Enrolled';
   return null;
+}
+
+/**
+ * Adds the bracket a struck-out passage is missing. `openDeletion` carries across lines:
+ * the printed brackets open at this point, and whether the last one was added here.
+ */
+export function restoreDeletionBrackets(
+  runs: readonly Run[],
+  openDeletion: { depth: number; restored: boolean },
+): Run[] {
+  const out: Run[] = [];
+  for (const run of runs) {
+    let str = run.str;
+    if (str.trim() !== '') {
+      if (run.struck && openDeletion.depth === 0 && !str.includes('[') && !/^\s*\]/.test(str)) {
+        str = `[${str}`;
+        openDeletion.restored = true;
+      } else if (!run.struck && openDeletion.restored && !/^\s*\]/.test(str)) {
+        // The struck-out passage ended without a printed closing bracket.
+        str = `]${str}`;
+      }
+      for (const c of str) {
+        if (c === '[') openDeletion.depth++;
+        else if (c === ']' && openDeletion.depth > 0) openDeletion.depth--;
+      }
+      if (openDeletion.depth === 0) openDeletion.restored = false;
+    }
+    out.push({ ...run, str });
+  }
+  return out;
 }
 
 /** Joins runs into one line, wrapping consecutive added runs in a single marker pair. */
@@ -77,15 +117,33 @@ export async function extractBillText(bytes: Uint8Array): Promise<ExtractedBillT
   // pdf.js takes ownership of the buffer it is given, so pass a copy. fontExtraProperties
   // exposes each font's real name, which is how added language is recognized.
   const pdf = await getDocumentProxy(bytes.slice(), { fontExtraProperties: true });
+  const { OPS } = await getResolvedPDFJS();
   try {
     const lines: string[] = [];
     let printedType: ExtractedBillText['printedType'] = null;
     const fontIsAdded = new Map<string, boolean>();
+    const openDeletion = { depth: 0, restored: false };
 
     for (let n = 1; n <= pdf.numPages; n++) {
       const page = await pdf.getPage(n);
       // Loads the page's fonts, whose real names getTextContent does not report.
-      await page.getOperatorList();
+      const ops = await page.getOperatorList();
+      const rules: Rule[] = [];
+      ops.fnArray.forEach((fn, i) => {
+        if (fn !== OPS.constructPath) return;
+        const box = ops.argsArray[i][2] as ArrayLike<number> | null | undefined;
+        if (!box || box[3] - box[1] > RULE_MAX_HEIGHT) return;
+        rules.push({ x1: box[0], x2: box[2], y: (box[1] + box[3]) / 2 });
+      });
+      // A strike-through crosses the letters. An underline sits below the baseline.
+      const isStruck = (x: number, width: number, baseline: number): boolean =>
+        rules.some(
+          (r) =>
+            r.y > baseline + 1 &&
+            r.y < baseline + 6 &&
+            r.x1 <= x + width / 2 &&
+            r.x2 >= x + width / 2,
+        );
       const content = await page.getTextContent();
       const isAdded = (fontName: string): boolean => {
         const known = fontIsAdded.get(fontName);
@@ -103,12 +161,13 @@ export async function extractBillText(bytes: Uint8Array): Promise<ExtractedBillT
       let runs: Run[] = [];
       let y: number | null = null;
       const flush = () => {
-        const line = renderLine(runs);
+        const printed = renderLine(runs);
+        const lineRuns = runs;
         runs = [];
-        if (!line) return;
-        if (HEADER_RE.test(line)) printedType ??= printedTypeFromHeader(line);
-        if (PAGE_FURNITURE.some((re) => re.test(line))) return;
-        lines.push(line);
+        if (!printed) return;
+        if (HEADER_RE.test(printed)) printedType ??= printedTypeFromHeader(printed);
+        if (PAGE_FURNITURE.some((re) => re.test(printed))) return;
+        lines.push(renderLine(restoreDeletionBrackets(lineRuns, openDeletion)));
       };
       for (const item of content.items) {
         if (!('str' in item)) continue;
@@ -117,7 +176,11 @@ export async function extractBillText(bytes: Uint8Array): Promise<ExtractedBillT
         if (itemX < LINE_NUMBER_MAX_X && /^\d{1,2}$/.test(item.str.trim())) continue;
         if (item.str !== '' && y !== null && Math.abs(itemY - y) > 2) flush();
         if (item.str !== '') y = itemY;
-        runs.push({ str: item.str, added: isAdded(item.fontName) });
+        runs.push({
+          str: item.str,
+          added: isAdded(item.fontName),
+          struck: isStruck(itemX, item.width, itemY),
+        });
       }
       flush();
       page.cleanup();
