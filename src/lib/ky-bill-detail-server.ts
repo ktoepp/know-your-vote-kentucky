@@ -129,6 +129,8 @@ export async function fetchKyBillDetailPageData(routeId: string): Promise<KyBill
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(routeId);
   const slugParts = isUuid ? null : parseKyBillSlug(routeId);
 
+  // `eq`, not `ilike`: stored numbers are always uppercase without spaces, and only an exact
+  // match can use the bill_number index. This runs on every uncached bill page view.
   let billData: KYBill | null = null;
   if (isUuid) {
     const { data } = await supabase.from('ky_bills').select('*').eq('id', routeId).maybeSingle();
@@ -137,7 +139,7 @@ export async function fetchKyBillDetailPageData(routeId: string): Promise<KyBill
     const { data } = await supabase
       .from('ky_bills')
       .select('*')
-      .ilike('bill_number', slugParts.billNumber)
+      .eq('bill_number', slugParts.billNumber)
       .eq('session', slugParts.session)
       .order('last_action_date', { ascending: false, nullsFirst: false })
       .limit(1)
@@ -147,7 +149,7 @@ export async function fetchKyBillDetailPageData(routeId: string): Promise<KyBill
     const { data: byNumber } = await supabase
       .from('ky_bills')
       .select('*')
-      .ilike('bill_number', normalised)
+      .eq('bill_number', normalised)
       .order('session', { ascending: false })
       .order('last_action_date', { ascending: false, nullsFirst: false })
       .limit(1)
