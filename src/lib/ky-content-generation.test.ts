@@ -67,9 +67,15 @@ function client(replies: unknown[], stop_reason = "tool_use"): Create {
   } as unknown as Create;
 }
 const toolUse = (fields: object) => [{ type: "tool_use", id: "t", name: "record_bill_summary", input: fields }];
-const checked = (...sentences: object[]) => [
-  { type: "tool_use", id: "c", name: "record_fact_check", input: { sentences } },
+const backedAudience = {
+  audience_evidence: "A nursery shall pay twenty-five dollars",
+  final_who_may_affect: "nurseries",
+};
+const factCheck = (sentences: object[], audience: object) => [
+  { type: "tool_use", id: "c", name: "record_fact_check", input: { sentences, ...audience } },
 ];
+const checked = (...sentences: object[]) =>
+  factCheck(sentences, { audience_evidence: null, final_who_may_affect: null });
 const supported = {
   evidence: ["Kentucky coffeetree and the tulip poplar"],
   problem: null,
@@ -122,7 +128,7 @@ describe("evidenceInSource", () => {
 describe("buildFactCheckRequest", () => {
   test("repeats the first call's prefix exactly, so the bill is read from the cache", () => {
     const draft = buildBillSummaryRequestV2(input);
-    const check = buildFactCheckRequest(input, "It adds a second state tree.");
+    const check = buildFactCheckRequest(input, "It adds a second state tree.", "nurseries");
     assert.deepEqual(check.system, draft.system);
     assert.deepEqual(check.tools, draft.tools);
     assert.deepEqual(check.tool_choice, { type: "tool", name: "record_fact_check" });
@@ -134,7 +140,7 @@ describe("generateBillSummaryV2", () => {
   const draft = toolUse({ ...good, audience_evidence: "A nursery shall pay twenty-five dollars" });
 
   test("keeps an audience clause backed by a quote, and prices both calls", async () => {
-    const r = await generateBillSummaryV2(input, client([draft, checked(supported)]));
+    const r = await generateBillSummaryV2(input, client([draft, factCheck([supported], backedAudience)]));
     assert.deepEqual(r, {
       aiSummary: "It adds a second state tree.\n\nWho it may affect: nurseries",
       basis: "bill_text",
@@ -142,9 +148,13 @@ describe("generateBillSummaryV2", () => {
     });
   });
   test("drops an audience clause whose quote is not in the text", async () => {
-    const unbacked = toolUse({ ...good, audience_evidence: "Every nursery must register with the state" });
-    const r = await generateBillSummaryV2(input, client([unbacked, checked(supported)]));
+    const unbacked = { ...backedAudience, audience_evidence: "Every nursery must register with the state" };
+    const r = await generateBillSummaryV2(input, client([draft, factCheck([supported], unbacked)]));
     assert.equal("aiSummary" in r && r.aiSummary, "It adds a second state tree.");
+  });
+  test("uses the checked audience, not the drafted one, and keeps three sentences at most", async () => {
+    const r = await generateBillSummaryV2(input, client([draft, checked(supported, supported, supported, supported)]));
+    assert.equal("aiSummary" in r && r.aiSummary, Array(3).fill("It adds a second state tree.").join(" "));
   });
   test("uses the corrected sentence and drops any without real quotes", async () => {
     const r = await generateBillSummaryV2(

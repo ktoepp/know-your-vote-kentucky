@@ -124,7 +124,8 @@ export const BILL_SUMMARY_PROMPT_VERSION = 2;
 const BILL_SUMMARY_TOOL = 'record_bill_summary';
 const FACT_CHECK_TOOL = 'record_fact_check';
 const DRAFT_MAX_TOKENS = 800;
-const FACT_CHECK_MAX_TOKENS = 3_000;
+const FACT_CHECK_MAX_TOKENS = 4_000;
+const MAX_SUMMARY_SENTENCES = 3;
 /** Output tokens one summary can use across both calls, for spend limits. */
 export const BILL_SUMMARY_MAX_OUTPUT_TOKENS = DRAFT_MAX_TOKENS + FACT_CHECK_MAX_TOKENS;
 /** A shorter quote ("the", "a person") would match almost any bill. */
@@ -144,6 +145,8 @@ How to read Kentucky bill text:
 
 Rules:
 - summary: 1 to 3 sentences and no more than 75 words on what the bill changes, in plain language. Lead with the most significant change. Each sentence must make sense on its own.
+- One rule per sentence. Never join two rules, or attach a condition, exception or right from one rule to another.
+- When a passage lists current and added figures together, report only the added ones, and do not say the bill sets the others.
 - Fewer details are better than a wrong one. If the bill is long, describe its two or three main effects and do not imply the list is complete.
 - Keep the force of each rule: "shall" is a requirement, "may" is a choice, and a waiver or exception changes both. Do not turn a rule for some people into a rule for all of them.
 - Say who a deadline binds and what each dollar amount is for. A deadline for an agency to write rules is not a deadline for the public.
@@ -191,6 +194,7 @@ export function buildBillSummaryRequestV2(
 export function buildFactCheckRequest(
   input: BillSummaryInputV2,
   draft: string,
+  audience: string | null,
 ): Anthropic.MessageCreateParamsNonStreaming {
   return {
     ...billSummaryRequestBase(input),
@@ -203,11 +207,14 @@ export function buildFactCheckRequest(
 <draft>
 ${draft}
 </draft>
+<who_may_affect>${audience ?? 'null'}</who_may_affect>
 
 Check every sentence against the source and record the result with the ${FACT_CHECK_TOOL} tool, one entry per sentence, in order:
-- evidence: 1 to 4 short passages that together support every claim in the sentence, each copied word for word from one place in the source, without "..." or other changes.
+- evidence: 1 to 4 passages of no more than 40 words that together support every claim in the sentence, each copied word for word from one place in the source, without "..." or other changes.
 - problem: compare the sentence with those passages word by word. Name anything the passages do not support, or null. Look for: current law described as new; "may" where the source says "shall", or the reverse; "all" where the source covers some; an exception, waiver or condition left out that changes who is covered; a deadline applied to the wrong people; a dollar amount tied to the wrong purpose; two separate rules joined into one; an allegation called a finding; a power the source does not grant; a comment on meaning or effect that the source does not make.
-- final_sentence: the sentence, corrected so the passages support every word. Prefer removing a doubtful detail to rewording it. Use null to drop the sentence. Keep the first sentence on the bill's main subject, and correct it instead of dropping it. Follow all the rules for a summary.`,
+- final_sentence: the sentence, corrected so the passages support every word. Prefer removing a doubtful detail to rewording it. Use null to drop the sentence. Keep the first sentence on the bill's main subject, and correct it instead of dropping it. Follow all the rules for a summary.
+
+Then check who_may_affect. audience_evidence is one passage, copied word for word, that gives those people a duty, right, penalty, benefit or eligibility rule. final_who_may_affect is the phrase without any group the source does not directly affect or the final sentences do not concern, or null.`,
       },
     ],
     tool_choice: { type: 'tool', name: FACT_CHECK_TOOL },
@@ -267,8 +274,10 @@ export function billSummaryRequestBase(input: BillSummaryInputV2) {
                 required: ['evidence', 'problem', 'final_sentence'],
               },
             },
+            audience_evidence: { type: ['string', 'null'] },
+            final_who_may_affect: { type: ['string', 'null'] },
           },
-          required: ['sentences'],
+          required: ['sentences', 'audience_evidence', 'final_who_may_affect'],
         },
       },
     ],
@@ -320,9 +329,19 @@ function isRecordedSummary(v: unknown): v is RecordedSummary {
 
 type CheckedSentence = { evidence: string[]; problem: string | null; final_sentence: string | null };
 
-function isFactCheck(v: unknown): v is { sentences: CheckedSentence[] } {
-  const sentences = (v as { sentences?: unknown } | null)?.sentences;
+type FactCheck = {
+  sentences: CheckedSentence[];
+  audience_evidence: string | null;
+  final_who_may_affect: string | null;
+};
+
+function isFactCheck(v: unknown): v is FactCheck {
+  const o = v as Record<string, unknown> | null;
+  const sentences = o?.sentences;
+  const nullableString = (x: unknown) => x === null || typeof x === 'string';
   return (
+    nullableString(o?.audience_evidence) &&
+    nullableString(o?.final_who_may_affect) &&
     Array.isArray(sentences) &&
     sentences.every(
       (c) =>
@@ -351,7 +370,7 @@ export function supportedSummary(
     log(`sentence ${i + 1} dropped: ${!text ? `check removed it (${c.problem})` : `quote not in the bill: ${badQuote ?? '(none given)'}`}`);
     return '';
   });
-  return kept[0] ? kept.filter(Boolean).join(' ') : null;
+  return kept[0] ? kept.filter(Boolean).slice(0, MAX_SUMMARY_SENTENCES).join(' ') : null;
 }
 
 export type BillSummaryResultV2 =
@@ -376,6 +395,7 @@ export async function generateBillSummaryV2(
     costUsd = costUsd === null || callUsd === null ? null : costUsd + callUsd;
     const block = message.content.find((b) => b.type === 'tool_use');
     // A reply cut off at max_tokens can still hold a parseable but partial input.
+    if (message.stop_reason === 'max_tokens') console.warn(`[KY-Content] ${input.billNumber}: reply cut off at max_tokens`);
     return message.stop_reason === 'max_tokens' || block?.type !== 'tool_use' ? null : block.input;
   };
   const unusable = () => ({ unavailable: SUMMARY_UNAVAILABLE_SENTINELS[1], costUsd });
@@ -383,7 +403,7 @@ export async function generateBillSummaryV2(
   try {
     const draft = await call(buildBillSummaryRequestV2(input));
     if (!isRecordedSummary(draft)) return unusable();
-    const check = await call(buildFactCheckRequest(input, draft.summary.trim()));
+    const check = await call(buildFactCheckRequest(input, draft.summary.trim(), draft.who_may_affect?.trim() || null));
     if (!isFactCheck(check)) return unusable();
 
     const source = [input.text?.body ?? input.description ?? '', input.editorNotes ?? ''].join('\n');
@@ -391,8 +411,8 @@ export async function generateBillSummaryV2(
       console.warn(`[KY-Content] ${input.billNumber}: ${line}`),
     );
     if (!summary) return unusable();
-    const audience = draft.who_may_affect?.trim();
-    const keepAudience = !!audience && evidenceInSource(draft.audience_evidence, source);
+    const audience = check.final_who_may_affect?.trim();
+    const keepAudience = !!audience && evidenceInSource(check.audience_evidence, source);
     return {
       aiSummary: summary + (keepAudience ? `\n\n${AUDIENCE_CLAUSE_LABEL} ${audience}` : ''),
       basis: input.text ? 'bill_text' : 'description',
