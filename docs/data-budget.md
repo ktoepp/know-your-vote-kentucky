@@ -30,7 +30,7 @@ Five lines for partner conversations (WS8-10). Every figure is an estimate; WS4-
 | LegiScan, any other caller (scripts, WP tags) | as above | as above | as above | 0; must pass `--budget=N`. Above 1,000 needs owner approval | `legiscan-run-budget.ts` (WS4-03a); `--owner-approved`: WS4-03b | Owner, per run |
 | Kentucky LRC site | public site, no API, no published limit | serial, at most 1 request/s per host | none yet; WS4-10 makes an empty parse an error | none | planned: WS4-09a (`DATA_BUDGET.lrc`) | Owner |
 | Open States | none published [verify on the account page] | about 6 calls a day | 7-day zero-yield alarm (existing) | none | up to 3 attempts per request (`MAX_RETRIES`, `src/lib/ky-openstates-client.ts`); no counter | Owner |
-| Anthropic | pay as you go | Console monthly limit $40 (PROPOSED) | Console usage page | `--limit=N` today; `--max-usd` once WS3-09c merges | `scripts/backfill-bill-summaries.ts` flags; Console limit set by the owner (WS4-07) | Owner |
+| Anthropic | pay as you go | Console monthly limit $50 | Console usage page | `--limit=N`, `--max-usd=N` (default 5) | `scripts/backfill-bill-summaries.ts` flags; Console limit, set by the owner | Owner |
 | Resend | free tier, about 100 emails/day (D4) | 70 logged sends a day plus a reserve of 30 | none in code | none | planned: WS7-09c daily send budget | Owner |
 | Mapbox | free tier, about 50k loads (D4) | under the free tier | none | none | none | Owner |
 | PostHog, Sentry, GitHub Actions | [verify on the vendor's pricing page] | under the free tier | none | none | none | Owner |
@@ -97,7 +97,7 @@ The Kentucky LRC has no API. Every fetch sends the `KnowYourVoteKentucky/1.0 (+h
 | Scheduled syncs | calendar 2/day; committee materials about 69/day; enrollment actions 23/day (one per `KY_SESSIONS` entry); popular names 23/week. About 97/day today, about 77/day after WS4-09b | estimate from code |
 | Accuracy audit, weekly | the materials checker fetches one page per committee with an `lrc_rsn`, plus 1 calendar page: about 70/week | estimate |
 | Bill-page link probe `/api/lrc/bill-link-status` | 1–3 per bill-page view, crawlers included. Owned by WS6-03 and WS6-09a | to measure |
-| Bill-text PDFs (WS3-08, if approved) | at most 1,737 one-time, at most 100/day in session | estimate (WS3-08) |
+| Bill-text PDFs (WS3-08) | at most 200 a run (`--max-text-fetches`), about 2,000 a session, each version once | 1,979 documents in 2025 RS |
 | Wayback backfills | not LRC load (the Wayback Machine serves them) | n/a |
 
 ## Open States
@@ -106,11 +106,11 @@ No published rate limit is known to us [verify on the account page]. About 6 cal
 
 ## Anthropic
 
-- **Monthly spend limit:** $40 in the Anthropic Console (PROPOSED; the owner sets it in WS4-07). It covers WS3's in-session estimate for grounded summaries (about $15–35 a month) plus WS3-10's one-time spend of at most $10.
-- **Per-run stops:** `--limit=300` on the summary run today, plus `--max-usd` once WS3-09c merges. Agents never launch a backfill.
+- **Monthly spend limit:** $50 in the Anthropic Console (set by the owner, confirmed 2027-01-01). It does not cover WS3's in-session estimate for grounded summaries (about $90 to $125 in February and $57 to $76 in March, see [`bill-text-source-decision.md`](specs/bill-text-source-decision.md)). At the limit, every Anthropic call fails until the next month, so new summaries would stop around mid-February until March 1. The owner chose on 2027-01-01 to keep the $50 limit and accept that. WS3-10's one-time spend is about $13 to $19.
+- **Per-run stops:** `--limit=200` and `--max-usd` (default $5) on the summary run. `--plan` prints the count and cost without spending anything. Agents never launch a backfill.
 - **Where to read spend:** the Console usage page.
-- **Model:** `claude-sonnet-4-6`, set only in [`src/lib/anthropic-model.ts`](../src/lib/anthropic-model.ts) (`KY_DEFAULT_ANTHROPIC_MODEL`).
-- **Model retirement date:** [verify: owner, by 2026-11-15, WS4-07]. Read it from Anthropic's model deprecations page (https://platform.claude.com/docs/en/about-claude/model-deprecations [verify the URL]) and write the date, or "no date announced as of <date>", here with the link. WS4-01 did not fetch the page (its run made no external calls).
+- **Models:** `claude-sonnet-5-6` for bill summaries (`KY_BILL_SUMMARY_MODEL`) and `claude-sonnet-4-6` for everything else (`KY_DEFAULT_ANTHROPIC_MODEL`), set only in [`src/lib/anthropic-model.ts`](../src/lib/anthropic-model.ts).
+- **Retirement of `claude-sonnet-4-6`:** no date announced as of 2027-01-01. Anthropic's [deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations) lists the model as Active, retiring "Not sooner than February 17, 2027", with at least 60 days' notice. It could still retire during or soon after the session. Newer models reject forced tool calls, so moving the other content needs a code change, not only a new ID.
 - **Trigger:** if retirement falls before 2027-04-30, open a model-switch WP owned by the AI-summaries workstream (WS3), using its grounded evaluation set.
 
 ## Free tiers

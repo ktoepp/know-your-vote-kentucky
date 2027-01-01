@@ -78,10 +78,11 @@ export default function AboutPage() {
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7, mb: 2 }}>
           Bill pages carry a plain-language summary written by a language model working under fixed
-          rules. Today it works from the bill&apos;s title, its official description and subject
-          labels, and any notes an editor has checked against the official text. It does not yet read
-          the full bill text, so a summary can describe an earlier version of a bill that changed. It
-          never characterizes a legislator. Votes, sponsorships, and positions pass through exactly as
+          rules. It works from the bill&apos;s title and any notes an editor has checked against the
+          official text. For newer bills it reads the official text of the version it names, and the
+          summary says which version. Older bills, and bills whose text is too long or not yet
+          published, use the official description, and the summary says so. A summary can describe an
+          earlier version of a bill that changed. It never characterizes a legislator. Votes, sponsorships, and positions pass through exactly as
           the official record has them. Each summary links to the official text and has a link to
           report a problem.
         </Typography>

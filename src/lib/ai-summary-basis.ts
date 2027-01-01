@@ -1,10 +1,13 @@
 /**
  * What an AI bill summary was built from, and the copy that says so (WS3-04).
  *
- * Every rendered AI summary states its basis. Until summaries are grounded in bill
- * text (WS3-09d), every summary is description-based. Other surfaces (WS6-09b,
- * WS8-07b) import `aiSummaryBasisLine` rather than re-typing this copy.
+ * Every rendered AI summary states its basis: the bill text of a named version
+ * (WS3-09d), or the official description. Other surfaces (WS6-09b, WS8-07b) import
+ * `aiSummaryBasisLine` rather than re-typing this copy.
  */
+import { formatCivicDate } from './civic-date';
+import { selectCurrentBillText, TEXT_TYPE_LABELS, textDateOrNull } from './bill-text-versions';
+import type { KYBill } from '../types/kentucky';
 
 export type AiSummaryBasis =
   | { kind: 'description' }
@@ -13,18 +16,44 @@ export type AiSummaryBasis =
 export const AI_SUMMARY_DESCRIPTION_BASIS_LINE =
   "Written by AI from the bill's title and official description, not the full bill text.";
 
-/**
- * The sentence that says what a summary was built from. `bill_text` returns the
- * description line until WS3-09d adds the version-and-date form.
- */
+/** Short name of a text version: "Enrolled", "Enacted", "Committee Substitute". */
+export function billTextVersionLabel(textType: string | null | undefined): string {
+  if (!textType) return 'official';
+  return (TEXT_TYPE_LABELS[textType] ?? textType).split(/[:(]/)[0].trim();
+}
+
+/** The basis of a stored summary. Legacy rows, with no basis recorded, are description-based. */
+export function aiSummaryBasisFromBill(
+  bill: Pick<KYBill, 'ai_summary_basis' | 'ai_summary_text_type' | 'ai_summary_text_date'>,
+): AiSummaryBasis {
+  if (bill.ai_summary_basis !== 'bill_text') return { kind: 'description' };
+  return {
+    kind: 'bill_text',
+    versionLabel: billTextVersionLabel(bill.ai_summary_text_type),
+    date: textDateOrNull(bill.ai_summary_text_date),
+  };
+}
+
+/** The sentence that says what a summary was built from. */
 export function aiSummaryBasisLine(basis: AiSummaryBasis): string {
-  switch (basis.kind) {
-    case 'description':
-      return AI_SUMMARY_DESCRIPTION_BASIS_LINE;
-    case 'bill_text':
-      // WS3-09d replaces this with the summarized version and its date.
-      return AI_SUMMARY_DESCRIPTION_BASIS_LINE;
-  }
+  if (basis.kind === 'description') return AI_SUMMARY_DESCRIPTION_BASIS_LINE;
+  const date = formatCivicDate(basis.date, { month: 'short', day: 'numeric', year: 'numeric' });
+  return `Written by AI from the ${basis.versionLabel} text${date ? ` dated ${date}` : ''}.`;
+}
+
+/**
+ * True when the summary already describes the bill's current version, so the "changed
+ * after it was introduced" caveat would be wrong.
+ */
+export function summaryCoversCurrentText(
+  bill: Pick<KYBill, 'ai_summary_basis' | 'ai_summary_text_doc_id'>,
+  texts: readonly { type: string; date?: string | null; doc_id: number }[],
+): boolean {
+  return (
+    bill.ai_summary_basis === 'bill_text' &&
+    bill.ai_summary_text_doc_id != null &&
+    selectCurrentBillText(texts)?.doc_id === bill.ai_summary_text_doc_id
+  );
 }
 
 /** Label the generator emits before the impacted-audience clause (kept in sync with ky-content-generation.ts). */
@@ -32,11 +61,12 @@ export const AUDIENCE_CLAUSE_LABEL = 'Who it may affect:';
 
 /**
  * Whether to render the "Who it may affect" clause. Owner decision WS3-04 (2) = (b):
- * hidden at render time until summaries are text-grounded and the clause is backed
- * by quoted text (WS3-09b/09d). Flip to `true` to restore the clause everywhere the
- * block renders. Stored summaries are never edited.
+ * only on summaries built from bill text, where a quote from the text backs the clause
+ * (WS3-09b). Stored summaries are never edited.
  */
-export const SHOW_AUDIENCE_CLAUSE = false;
+export function showAudienceClause(basis: AiSummaryBasis): boolean {
+  return basis.kind === 'bill_text';
+}
 
 /**
  * The summary text before the "Who it may affect:" label, trimmed. Returns the input

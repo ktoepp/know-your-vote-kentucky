@@ -8,8 +8,8 @@ import { Box, Chip, Link, Typography } from '@mui/material';
 import { ExpandableText } from '@/components/ui/ExpandableText';
 import {
   AUDIENCE_CLAUSE_LABEL,
-  SHOW_AUDIENCE_CLAUSE,
   aiSummaryBasisLine,
+  showAudienceClause,
   stripAudienceClause,
   type AiSummaryBasis,
 } from '@/lib/ai-summary-basis';
@@ -53,7 +53,7 @@ export function AiSummaryInline({ children }: { children: React.ReactNode }) {
 /** Inbox that fields summary-feedback reports (see FEEDBACK.md workflow). */
 const FEEDBACK_EMAIL = KYVKY_CONTACT_EMAIL;
 
-/** Shown above a description-based summary when the bill changed after introduction (WS3-04). */
+/** Shown above a summary that may not cover the bill's current version (WS3-04). */
 const CHANGED_AFTER_INTRODUCTION_CAVEAT =
   'This bill changed after it was introduced. This summary may describe an earlier version.';
 
@@ -82,7 +82,7 @@ interface AiGeneratedBlockProps {
   children: React.ReactNode;
   /** What the summary was built from; drives the basis line above the title. */
   basis: AiSummaryBasis;
-  /** True when the bill changed after introduction; shows a caveat on description-based summaries. */
+  /** True when the bill changed after introduction and the summary may not cover the current version. */
   changedAfterIntroduction?: boolean;
   /** Primary government or host source to verify against (e.g. LegiScan PDF). */
   officialHref?: string | null;
@@ -108,8 +108,7 @@ export function AiGeneratedBlock({
   beta = false,
 }: AiGeneratedBlockProps) {
   const summary =
-    !SHOW_AUDIENCE_CLAUSE && typeof children === 'string' ? stripAudienceClause(children) : children;
-  const showChangedCaveat = changedAfterIntroduction && basis.kind === 'description';
+    !showAudienceClause(basis) && typeof children === 'string' ? stripAudienceClause(children) : children;
   const feedbackHref = billNumber
     ? `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(`Feedback on ${billNumber} summary`)}`
     : null;
@@ -124,7 +123,7 @@ export function AiGeneratedBlock({
         </Typography>
         {beta && <Chip label="Beta" size="small" color="warning" variant="outlined" sx={CHIP.compact} />}
       </Box>
-      {showChangedCaveat && (
+      {changedAfterIntroduction && (
         <Typography variant="body2" sx={{ mb: 1 }}>
           {CHANGED_AFTER_INTRODUCTION_CAVEAT}
         </Typography>

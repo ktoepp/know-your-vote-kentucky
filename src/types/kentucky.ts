@@ -92,6 +92,12 @@ export interface KYBill {
   title: string;
   description: string | null;
   ai_summary: string | null;
+  /** What ai_summary was built from (migration 059). NULL/absent = legacy v1, from the description. */
+  ai_summary_basis?: 'description' | 'bill_text' | null;
+  ai_summary_text_doc_id?: number | null;
+  ai_summary_text_type?: string | null;
+  ai_summary_text_date?: string | null;
+  ai_summary_prompt_version?: number | null;
   session: string | null;
   chamber: 'house' | 'senate' | null;
   status: string | null;

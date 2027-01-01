@@ -1,0 +1,22 @@
+[
+  {"session": "2026 Regular Session", "bill": "SB197", "why": "Anchor: long, changed after introduction"},
+  {"session": "2026 Regular Session", "bill": "HB904", "why": "Anchor: gaming bill with editor notes"},
+  {"session": "2026 Regular Session", "bill": "HB500", "why": "Anchor: budget, over the text length cap, so it uses the description"},
+  {"session": "2026 Regular Session", "bill": "HB1", "why": "Anchor: first House bill, short"},
+  {"session": "2026 Regular Session", "bill": "HB757", "why": "Changed after introduction, enacted"},
+  {"session": "2026 Regular Session", "bill": "HJR24", "why": "Changed after introduction, enacted"},
+  {"session": "2026 Regular Session", "bill": "SB158", "why": "Changed after introduction, enacted"},
+  {"session": "2026 Regular Session", "bill": "SB66", "why": "Changed after introduction, enacted"},
+  {"session": "2026 Regular Session", "bill": "HB282", "why": "Changed after introduction, not enacted"},
+  {"session": "2026 Regular Session", "bill": "HB94", "why": "Changed after introduction, not enacted"},
+  {"session": "2026 Regular Session", "bill": "SB22", "why": "Changed after introduction, not enacted"},
+  {"session": "2026 Regular Session", "bill": "SB76", "why": "Changed after introduction, not enacted"},
+  {"session": "2026 Regular Session", "bill": "HB313", "why": "Unchanged, enacted"},
+  {"session": "2026 Regular Session", "bill": "HB448", "why": "Unchanged, enacted"},
+  {"session": "2026 Regular Session", "bill": "SB122", "why": "Unchanged, enacted"},
+  {"session": "2026 Regular Session", "bill": "SB37", "why": "Unchanged, enacted"},
+  {"session": "2026 Regular Session", "bill": "HB152", "why": "Unchanged, not enacted"},
+  {"session": "2026 Regular Session", "bill": "HB434", "why": "Unchanged, not enacted"},
+  {"session": "2026 Regular Session", "bill": "HB876", "why": "Unchanged, not enacted"},
+  {"session": "2026 Regular Session", "bill": "HB895", "why": "Unchanged, not enacted"}
+]
