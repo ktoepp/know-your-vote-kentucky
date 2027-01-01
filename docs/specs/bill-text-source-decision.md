@@ -37,12 +37,12 @@ Extraction took between 6 ms and 1.9 s. The cap is 800,000 characters (about 220
 | What | Cost |
 |---|---|
 | One summary from bill text | about $0.023 (about $0.006 from the description) |
-| A session like 2025, including rewrites when a bill changes | about $45 |
-| Peak month (February) | about $27 |
-| WS3-10: 144 enacted 2026 bills that changed | about $6.50 |
-| 20-bill evaluation (`fixtures/ai-eval/bills-20.json`) | at most $1 |
+| A session like 2025, including rewrites when a bill changes | about $48 |
+| Peak month (February) | about $29 |
+| WS3-10: 144 enacted 2026 bills that changed | about $9 |
+| 20-bill evaluation (`fixtures/ai-eval/bills-20.json`), which has 4 very long bills | about $1.75 |
 
-These figures come from character counts.
+These figures come from character counts. They include long bills read in full: 13 documents in 2025 had PDFs over 450 KB, which adds about $2.40 to a session like 2025. A budget-year session like 2026 had 44, which adds about $10.
 
 ## First evaluation (2027-01-01, dry run, nothing saved)
 
