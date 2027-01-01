@@ -108,7 +108,7 @@ These hold at 10 times today's traffic. The gaps below are faults in how they ar
 
 **Evidence.** Production logged Postgres error 57014 (statement timeout). The failures came on the first queries after a quiet period; later ones took 0.45–2.5 s. The parallel queries match with `ILIKE '%…%'`, which scans all of `ky_bills`. Warm, the two tested took 44 and 55 ms. Since April, the main search function has averaged 879 ms. The slow part is the first touch of data after a pause.
 
-**Cause (measured 2026-12-31).** One summary scan took 4,938 ms after a pause and 60 ms when repeated, and Postgres reported every page as already cached both times. That pattern fits cached memory being swapped out on a 1 GB instance. Confirm the instance size and swap use in the Supabase dashboard; SQL cannot show either. Three queries behind bill and member pages also used 63% of all database time since April: a member's session list (26%), the bill lookup by number (20%) and a member's votes (17%).
+**Cause (measured 2026-12-31).** One summary scan took 4,938 ms after a pause and 60 ms when repeated, and Postgres reported every page as already cached both times. That pattern fits cached memory being swapped out. The instance is Nano, the smallest size (up to 0.5 GB), and Postgres reserves 224 MB of that for its cache. The dashboard showed 69% memory and 24% CPU on 2026-12-31; swap use is not confirmed. Three queries behind bill and member pages also used 63% of all database time since April: a member's session list (26%), the bill lookup by number (20%) and a member's votes (17%).
 
 **Options.**
 
@@ -146,7 +146,7 @@ Most data can be rebuilt from public sources. Accounts, follows and preferences 
 | # | Work | Closes | Who | When |
 |---|---|---|---|---|
 | 1 | Search returns partial results instead of a 500 | P4 (errors) | Agent | Before 2027-01-05 |
-| 1a | Larger database instance (Micro to Small) if the dashboard confirms heavy swap | P4 | Owner | Before 2027-01-05 |
+| 1a | Larger database instance: Nano to Small (2 GB); re-measure search after a quiet period | P4 | Owner | Before 2027-01-05 |
 | 1b | Exact bill lookups; 1 h cache on member sessions and votes; skip search scans that cannot match | P4, P3 (partly) | Agent | Built 2026-12-31, not deployed |
 | 2 | External uptime monitor, phone alert tested (WS9-02) | A1, A2 | Owner | Before 2027-01-05 |
 | 3 | Intra-day bills sync on Vercel cron; 12 h alert | F1 | Agent | Before floor days resume 2027-02-02 |
