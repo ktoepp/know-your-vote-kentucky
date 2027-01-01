@@ -233,7 +233,7 @@ GROUP BY source ORDER BY searches DESC
 -- handoff-outbound-links: Task 2, outbound clicks on member profiles by destination host (autocapture).
 SELECT domain(elements_chain_href) AS host, count() AS clicks, uniq(person_id) AS persons
 FROM events WHERE event = '$autocapture' AND properties.$pathname LIKE '/members/%'
-  AND elements_chain_href LIKE 'http%' AND NOT (domain(elements_chain_href) ILIKE '%kyvky.com')
+  AND elements_chain_href LIKE 'http%' AND NOT match(domain(elements_chain_href), 'kyvky\\.(com|org)$')
   AND timestamp >= toDateTime('2026-09-01') AND timestamp < toDateTime('2026-10-07')
   AND NOT (coalesce(properties.$current_url, '') ILIKE '%vercel.app%') AND person_id NOT IN COHORT 339637
   -- E-auth-bot block here, same dates; E-internal: n/a (pre-WS7-02b)

@@ -14,7 +14,7 @@ No Vercel dashboard change is needed for the preview gate — `VERCEL_ENV` is a 
 build-time system var that `next.config.ts` now exposes to the client bundle.
 
 > Verify after deploy: open a **preview** URL, check the browser Network tab → there should be
-> **no** requests to `us.i.posthog.com`. On **production** (kyvky.com) they should appear.
+> **no** requests to `us.i.posthog.com`. On **production** (www.kyvky.org) they should appear.
 
 ## What must be configured in the PostHog UI (cannot be done in code)
 
