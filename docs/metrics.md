@@ -269,8 +269,9 @@ Query date 2026-11-05 for every PostHog cell. KPI-3 and PostHog retention show p
 | **Jun–Sep 2026 (baseline)** | 757 unique (KPI-2: 2,157) | — | 2.8% (22/796) | 1.3% (33/2,450) | — | — | — | — | 2026-11-05 |
 | Oct 2026 | 462 (KPI-2: 834) | 97 (weeks of Oct 5, 12, 19, 26: 80, 94, 100, 174) | 3.3% (14/419; cohorts Oct 5–26) | not run (12-12) | 24.2% (112/462) | n/a (`kpi-6` is point-in-time; see Citable figures) | 2 sent, 1 recipient (2026-11-05 run) | n/a (pre-WS7-09d, `kpi-9`) | 2026-12-12 |
 | **Election period Oct 20 → Nov 4 2026** | 469 | Oct 20–25 (Tue–Sun): 90 · week of Oct 26: 174 · Nov 2–4 (Mon–Wed): 214 | 3.8% (10/261; cohorts Oct 19 and 26) | not run (12-12) | 27.3% (128/469) | — | — | — | 2026-12-12 |
+| Nov 2026 | 490 (KPI-2: 1,848) | 74 (weeks of Nov 2, 9, 16, 23, 30: 289, 82, 70, 33, 74) | 1.5% (8/526; cohorts Nov 2–30) | not run (01-01) | 19.0% (93/490) | n/a (`kpi-6` is point-in-time; see Citable figures) | 2 sent, 1 recipient | n/a (pre-WS7-09d, `kpi-9`) | 2027-01-01 |
 
-Each month's KPI-1 applies E-auth-bot within that month, so the monthly figures do not sum to the Jun–Sep unique count. The October and election-period rows were added by WS7-14 on 2026-12-12 (late; due 11-10), so E-test drift applies (see Caveats). Later rows (Nov 2026 → Mar 2027) are added by WS7-11 and WS7-12.
+Each month's KPI-1 applies E-auth-bot within that month, so the monthly figures do not sum to the Jun–Sep unique count. The October and election-period rows were added by WS7-14 on 2026-12-12 (late; due 11-10), so E-test drift applies (see Caveats). The November row was added by WS7-11 on 2027-01-01. Later rows (Dec 2026 → Mar 2027) are added by WS7-12.
 
 **Election-period landing pages** (`landing-page-types`, 2026-12-12): first `$pageview` route of the 469 Kentucky visitors. `/districts` and `/districts/[slug]` 148 · `/members/map` 106 · `/bills/[slug]` 78 · `/members/[slug]` 73 · `/members` 42. The rest: `/guides` 11, `/bills` 4, `/` 3, other 4.
 

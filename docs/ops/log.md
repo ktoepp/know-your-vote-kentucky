@@ -12,6 +12,13 @@ Events only: decisions go to ADRs (WS5-03a). Personal data never goes here. Form
 - Follow-up: <WP ID, ADR, or "none">
 ```
 
+## 2027-01-01 · check · Migrations rebuilt and compared with the production schema
+- Detected: owner request (WS9-11b), 2027-01-01
+- Impact: none; production was only read (object names, no rows)
+- Cause: 59 migrations on an empty PostgreSQL 17 give 21 differences. Only in production, 16: the 15 columns of `ky_committee_materials_legacy_dupes_048` and the function `rls_auto_enable()`. Only in migrations, 5: 4 columns and 1 index of `ky_accuracy_llm_cache` (053), a table production does not have. By kind: columns 19, functions 1, policies 0, indexes 1, triggers 0
+- Action: 037 and 048 fail on an empty database (037 needs `rls_auto_enable()`; 048 refuses with no rows), so they were re-run without stop-on-error. Local database deleted
+- Follow-up: DEFERRED 9.3 (baseline migration). Decide whether to apply 053; without it the accuracy checker skips its saved verdicts
+
 ## 2027-01-01 · check · Early roster check, before the new members are listed
 - Detected: owner request (WS9-13), 2027-01-01, one day before its window opens
 - Impact: `/members` and `/members/map` still show the outgoing members; so does the legislature's own site
