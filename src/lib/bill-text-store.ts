@@ -7,8 +7,13 @@ import { selectCurrentBillText, textDateOrNull } from './bill-text-versions';
 import { BILL_TEXT_EXTRACTOR, type ExtractedBillText } from './bill-text-extract';
 import type { LrcDocumentResult } from './lrc-document-fetch';
 
-/** Longest text sent to the model: about 50k tokens, or $0.15 of input at $3/MTok. */
-export const BILL_TEXT_MAX_CHARS = 200_000;
+/**
+ * Longest text sent to the model: about 220k tokens, or $0.65 of input at $3/MTok. High
+ * enough for the largest 2026 act (HB 757, 677,000 characters). The fallback for a longer
+ * bill is the description of the bill as introduced, which can be wrong about a bill that
+ * changed: HB 757's describes a cigar tax rate that the act does not have.
+ */
+export const BILL_TEXT_MAX_CHARS = 800_000;
 /** Below this a PDF has no usable text layer (a scan). The shortest real bill sampled had 315. */
 const MIN_USABLE_CHARS = 150;
 const BREAKER_THRESHOLD = 3;

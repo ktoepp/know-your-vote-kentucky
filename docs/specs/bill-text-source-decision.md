@@ -28,7 +28,7 @@ The LRC needs an exception to the operating manual's "no new crawl targets" rule
 | SB 197 (enrolled) | about 101,000 |
 | HB 500 (budget) | about 373,000 |
 
-Extraction took between 6 ms and 1.9 s. The cap is 200,000 characters (about 50,000 tokens). Of the bills measured here, only the budget is over it. In the 20-bill evaluation, 4 were (HB 500, HB 757, HB 895 and HB 904). Bills over the cap use the official description, which describes the bill as introduced.
+Extraction took between 6 ms and 1.9 s. The cap is 800,000 characters (about 220,000 tokens, or $0.65 of input). `claude-sonnet-4-6` takes up to 1M tokens at the standard price. The largest 2026 act checked, HB 757, has 677,000 characters. A bill over the cap uses the official description, which describes the bill as introduced.
 
 `unpdf` 3.1.1 (MIT, no dependencies) was chosen over `pdfjs-dist` (37 MB installed). It is a devDependency, so nothing under `src/app` may import it.
 
@@ -51,5 +51,6 @@ These figures come from character counts.
 - **HB 152:** the LRC printed a long deletion without its opening bracket, so deleted law read as current law. The extractor now reads the strike-through lines and restores a missing bracket.
 - **SB 22:** the model combined two separate course limits into one wrong number. The prompt now forbids combining numbers.
 - **HB 500, HB 282, HB 313:** the summaries commented on the source or added an effect the bill does not state. The prompt now forbids both.
+- **HB 757:** the cap was 200,000 characters, so this act, HB 500, HB 895 and HB 904 used the description. HB 757's gives a premium cigar tax of 15% up to 60 cents, and the act says 6%. The cap is now 800,000.
 - **HB 876:** the summary left out that the bill covers only property the customer owns. The prompt now asks for limiting conditions.
 - **SB 122:** the summary said the bill adds a kind of treatment order that an existing law, repealed by the same bill, already allowed. The prompt now covers that case.

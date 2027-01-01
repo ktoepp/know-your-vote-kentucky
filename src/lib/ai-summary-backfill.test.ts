@@ -181,7 +181,7 @@ describe("runSummaryBackfill", () => {
     });
   });
   test("falls back to the description when the text is too long", async () => {
-    const r = await run([row(1)], {}, { text: "z".repeat(200_001) });
+    const r = await run([row(1)], {}, { text: "z".repeat(800_001) });
     assert.equal(r.saved.get("id1")?.ai_summary_basis, "description");
     assert.equal(r.saved.get("id1")?.ai_summary_text_doc_id, null);
   });
