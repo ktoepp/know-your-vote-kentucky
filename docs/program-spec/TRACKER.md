@@ -29,11 +29,11 @@ The amendments from the 2026-10-06 consistency pass are applied in place; no sep
 | WS1-05b | Add repo-invariant tests for migrations, script references and cron paths | WS1 | P2 | W2 | Sonnet | S | WS1-05a | Backlog | todo |
 | WS1-07 | Protect `main` with a ruleset that requires CI and turn on GitHub security alerts | WS1 | P1 | W0 (toggles by 2026-10-20; ruleset the day after WS1-04 merges) | Owner | S | WS1-04 (ruleset steps only; the toggle steps depend on nothing) | Backlog | todo |
 | WS1-09 | Convert the bill-status regression script into unit tests | WS1 | P1 | W2 (target merge 2026-11-20) | Sonnet | S | none | Backlog | todo |
-| WS1-10 | Test status buckets and the progress meter end to end | WS1 | P1 | W2 (target merge 2026-11-20) | Sonnet | M | WS1-09 | Backlog | todo |
+| WS1-10 | Test status buckets and the progress meter end to end | WS1 | P1 | W2 (target merge 2026-11-20) | Sonnet | M | WS1-09 | Backlog | done |
 | WS1-11 | Extract and pin the AI summary input hash | WS1 | P1 | W1 (target merge 2026-10-30) | Sonnet | S | none | Backlog | todo |
-| WS1-12 | Test that every outbound email carries the postal address and unsubscribe link | WS1 | P1 | W2 (target merge 2026-11-20) | Sonnet | S | none | Backlog | review (#357) |
+| WS1-12 | Test that every outbound email carries the postal address and unsubscribe link | WS1 | P1 | W2 (target merge 2026-11-20) | Sonnet | S | none | Backlog | done (#357) |
 | WS1-13 | Caption the digest progress meter with the newest event | WS1 | P2 | W2 | Sonnet | S | none (merge after WS7-07b if WS7-07b is open) | Backlog | todo |
-| WS1-15 | Pin district lookup against the committed boundaries | WS1 | P1 | W0 (target merge 2026-10-20) | Sonnet | S | none | Backlog | todo |
+| WS1-15 | Pin district lookup against the committed boundaries | WS1 | P1 | W0 (target merge 2026-10-20) | Sonnet | S | none | Backlog | done |
 | WS2-01 | Patch Next.js 15 and clear production dependency advisories | WS2 | P0 | W0 | Sonnet | S | none (prefer after WS1-04) | Core | done (#294) |
 | WS2-02 | Harden admin-route access control and consolidate six bearer-token checks into one constant-time guard | WS2 | P0 | W0 | Opus | M | none | Core | done (#295) |
 | WS2-03 | Harden the post-signup session flow (owner decision) | WS2 | P0 | W0 | Opus | M | none | Core | done (#297) |

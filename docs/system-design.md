@@ -66,7 +66,7 @@ Status: **Met**, **Not met**, or **Not verified** (no evidence either way).
 
 | ID | Requirement | Measured | Status |
 |---|---|---|---|
-| S1 | No critical advisories in production dependencies; high ones patched within 14 days | 0 critical, 13 high. Exploitability here not assessed | **Not met** until triaged |
+| S1 | No critical advisories in production dependencies; high ones patched within 14 days | 0 critical, 11 high on 2027-01-01 (two root packages, `domutils` and `parse5`). Triaged: none takes input from visitors. Every fix needs a major upgrade | **Not met**; upgrades wait for April (W4) |
 | S2 | Row-level security on every public table | On for all tables; no error-level Supabase findings | Met |
 | S3 | New advisories reach the owner automatically | GitHub reports vulnerability alerts as off | **Not met** |
 
@@ -75,7 +75,7 @@ Status: **Met**, **Not met**, or **Not verified** (no evidence either way).
 | ID | Requirement | Measured | Status |
 |---|---|---|---|
 | X1 | WCAG 2.1 AA, with no automated failures on core pages | Lighthouse 96, 95 and 91; an invalid ARIA attribute on the bill page, skipped heading levels on two pages | **Not met** |
-| M1 | Every change passes type-check, lint, tests and build before merge | CI runs all four, but GitHub only requires the Vercel deploy check, so a PR can merge with CI red | **Not met** |
+| M1 | Every change passes type-check, lint, tests and build before merge | CI runs all four, but GitHub only requires the Vercel deploy check, and that rule exempts admins, so a PR can merge with CI red | **Not met** |
 | M2 | Rollback in ≤ 10 minutes | Vercel instant rollback is documented, with no timed drill on record | Not verified |
 
 ## 3. High-level design
@@ -151,7 +151,7 @@ Most data can be rebuilt from public sources. Accounts, follows and preferences 
 | 2 | External uptime monitor, phone alert tested (WS9-02) | A1, A2 | Owner | Before 2027-01-05 |
 | 3 | Intra-day bills sync on Vercel cron; 12 h alert | F1 | Agent | Before floor days resume 2027-02-02 |
 | 4 | Backup restore drill (WS9-11a); roster check (WS9-13) | A4, F3 | Owner | By 2027-01-08 |
-| 5 | Turn on GitHub security alerts (WS1-07); triage the 13 high advisories | S1, S3 | Owner, then agent | January |
+| 5 | Turn on GitHub security alerts (WS1-07). Advisories triaged 2027-01-01; upgrade `cheerio` and `react-email` dependencies in April | S1, S3 | Owner, then agent | January; upgrades in April |
 | 6 | Make CI a required check (WS1-07) | M1 | Owner | January |
 | 7 | Cache member profiles | P3, C2 | Agent | January recess |
 | 8 | Remove redundant search scans | P4 (speed) | Agent | January recess |
