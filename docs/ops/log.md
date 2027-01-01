@@ -12,6 +12,13 @@ Events only: decisions go to ADRs (WS5-03a). Personal data never goes here. Form
 - Follow-up: <WP ID, ADR, or "none">
 ```
 
+## 2027-01-01 · drill · Production rollback and roll forward
+- Detected: owner request (WS2-14), 2027-01-01, 14:07 Eastern
+- Impact: none seen; the previous version served for 13 s. The two versions differ only in tests and docs
+- Cause: n/a
+- Action: rolled back from 631a510 to d69f7c2, then promoted 631a510. 19 s from start to restored. `/`, `/bills` and `/members` returned 200 both times, and all 11 production domains moved back
+- Follow-up: after a rollback, promote a deployment so that new merges go live again (per Vercel's docs). Confirm on the next merge to `main`
+
 ## 2027-01-01 · check · Migrations rebuilt and compared with the production schema
 - Detected: owner request (WS9-11b), 2027-01-01
 - Impact: none; production was only read (object names, no rows)
