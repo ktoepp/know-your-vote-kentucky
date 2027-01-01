@@ -244,6 +244,8 @@ export function SearchPageClient({ legislatorRoster }: SearchPageClientProps) {
   const [searched, setSearched] = useState(false);
   /** Default-session search found nothing, so the shown results span all sessions. */
   const [sessionBroadened, setSessionBroadened] = useState(false);
+  /** A query behind the search failed, so the shown bills may be incomplete. */
+  const [partialResults, setPartialResults] = useState(false);
   const [committees, setCommittees] = useState<KyCommitteeSearchResult[] | null>(null);
   /** Mobile only: the bill filter row is collapsed behind a "Filters" button. */
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -279,6 +281,11 @@ export function SearchPageClient({ legislatorRoster }: SearchPageClientProps) {
     setError(null);
     setSearched(true);
     setSessionBroadened(false);
+    setPartialResults(false);
+    let partial = false;
+    const onPartial = () => {
+      partial = true;
+    };
     const startedAt = performance.now();
     const q = searchQuery.trim();
     try {
@@ -288,7 +295,7 @@ export function SearchPageClient({ legislatorRoster }: SearchPageClientProps) {
         return;
       }
       let nextBills = await withTimeout(
-        fetchKyBillsMatchingSearch(supabase, q, SEARCH_FETCH_LIMIT, filters),
+        fetchKyBillsMatchingSearch(supabase, q, SEARCH_FETCH_LIMIT, filters, onPartial),
         25_000,
         SEARCH_TIMEOUT_COPY,
       );
@@ -298,17 +305,19 @@ export function SearchPageClient({ legislatorRoster }: SearchPageClientProps) {
       let broadened = false;
       if (opts?.broadenIfEmpty && filters.session && nextBills.length === 0) {
         nextBills = await withTimeout(
-          fetchKyBillsMatchingSearch(supabase, q, SEARCH_FETCH_LIMIT, { ...filters, session: undefined }),
+          fetchKyBillsMatchingSearch(supabase, q, SEARCH_FETCH_LIMIT, { ...filters, session: undefined }, onPartial),
           25_000,
           SEARCH_TIMEOUT_COPY,
         );
         broadened = nextBills.length > 0;
       }
       setSessionBroadened(broadened);
+      setPartialResults(partial);
       setBills(nextBills);
       trackSearchPerformed({
         query: q,
         resultCount: nextBills.length,
+        partial,
         durationMs: performance.now() - startedAt,
         sessionScope: broadened ? 'default_broadened' : opts?.sessionScope,
         source: opts?.source ?? null,
@@ -952,6 +961,12 @@ export function SearchPageClient({ legislatorRoster }: SearchPageClientProps) {
                 {sessionBroadened && (
                   <Alert severity="info" sx={{ mb: 2 }}>
                     No matches in the {defaultSession}, so these results include earlier sessions.
+                  </Alert>
+                )}
+
+                {partialResults && (
+                  <Alert severity="info" sx={{ mb: 2 }}>
+                    Part of this search did not finish, so some matching bills may be missing. Search again in a moment for the full list.
                   </Alert>
                 )}
 

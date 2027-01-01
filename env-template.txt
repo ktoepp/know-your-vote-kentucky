@@ -206,7 +206,7 @@ ADMIN_TOKEN=your_admin_token_here
 #   for once-daily visibility that legislators / votes / lrc-calendar actually ran (they are otherwise silent).
 # SLACK_SYNC_CLI_DIGEST_ALWAYS=true — every-run heartbeat for the CLI / GitHub Actions bills sync. Default off:
 #   the every-6h Actions sync posts only on change/error (avoids hourly "0 items" noise).
-# Vercel daily bills cron (`source=bills`) sends a digest every run by default (LegiScan quota + ky_sources);
+# Vercel bills cron (`source=bills`) sends a digest every run by default (LegiScan quota + ky_sources);
 # set SLACK_SYNC_BILLS_DIGEST_ALWAYS=false to bill digest only on changes/errors.
 # SLACK_SYNC_SKIP_METADATA=true — omit LegiScan quota + ky_sources lines from digests.
 # SLACK_LEGISCAN_QUOTA_ALERT_PCT=90 — also posts SLACK_WEBHOOK_ERRORS when monthly usage crosses this %.

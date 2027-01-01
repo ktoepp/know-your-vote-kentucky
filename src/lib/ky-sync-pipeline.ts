@@ -486,9 +486,9 @@ async function openStatesUnreachableSkipResult(
 
 /**
  * Mid-run handler for a transient LegiScan outage (timeout / network / gateway).
- * Mirrors {@link quotaHoldSkipResult}: an idle every-6h hash-gated sync shouldn't
- * red the workflow and page #errors when LegiScan is briefly unreachable — the
- * next run picks it up, and Vercel Cron owns the guaranteed daily sync. Record
+ * Mirrors {@link quotaHoldSkipResult}: an idle hash-gated sync shouldn't red the
+ * workflow and page #errors when LegiScan is briefly unreachable — the next run
+ * picks it up (Vercel Cron runs the bills sync four times a day). Record
  * `success` on `ky_sources` (keeps `/admin/sync-status` green) and return
  * `skipped`. Returns `null` for any other error so callers fall through to
  * normal error handling. Quota hold and run budget are handled by

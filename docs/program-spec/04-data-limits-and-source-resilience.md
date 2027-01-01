@@ -1029,6 +1029,8 @@ There is no WS4-14 (see the retired-ID map in `TRACKER.md`). The Batch API path 
 
 ### WS4-12 · Delete the duplicate bills and legislators runs
 
+> **Changed 2026-12-31: do not delete the Vercel bills cron.** GitHub started about half of its scheduled bills runs in December, so Vercel now runs the bills sync four times a day and GitHub is the backup (decisions.md § 2026-12-31). Steps 1–4 below no longer apply. Steps 5–7 (the Monday legislators duplicate and the audit time) still do.
+
 | Priority | Window | Tier | Size | Depends on | Findings |
 |---|---|---|---|---|---|
 | P1 | W2 | Sonnet | S | none | E2, D5, D2, D1 |

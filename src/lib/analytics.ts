@@ -82,6 +82,8 @@ export const trackSearchPerformed = (props: {
   resultCount: number | null;
   durationMs: number;
   error?: string | null;
+  /** True when a query behind the search failed and the results may be incomplete. */
+  partial?: boolean;
   /**
    * Which session window the results were scoped to: `default` = current session
    * (no explicit choice), `default_broadened` = current session found nothing so
@@ -101,6 +103,7 @@ export const trackSearchPerformed = (props: {
     result_count: props.resultCount,
     duration_ms: Math.round(props.durationMs),
     error: props.error ?? null,
+    partial: props.partial ?? false,
     session_scope: props.sessionScope ?? null,
     source: props.source ?? null,
   });

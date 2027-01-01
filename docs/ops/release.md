@@ -35,7 +35,7 @@ Vercel crons (UTC, from `vercel.json`). GitHub Actions jobs run outside Vercel a
 
 | Time (UTC) | Job |
 |---|---|
-| 05:00 daily | sync bills |
+| 05:00, 10:00, 15:00, 22:00 | sync bills |
 | 06:00 daily | sync legislators |
 | 06:15 daily | sync votes |
 | 11:00 daily | notify |
@@ -45,7 +45,7 @@ Vercel crons (UTC, from `vercel.json`). GitHub Actions jobs run outside Vercel a
 | 15:30 Sunday | sync lrc-popular-names |
 | 00:00, 06:00, 12:00, 18:00 | notify-signups |
 
-Inside the 16:00–22:00 window, only notify-signups at 18:00 applies, so skip 17:50–18:10.
+Inside the 16:00–22:00 window, notify-signups runs at 18:00 and sync bills at 22:00, so skip 17:50–18:10 and stop at 21:50.
 
 ## Session days (W3)
 
