@@ -106,7 +106,7 @@ No published rate limit is known to us [verify on the account page]. About 6 cal
 
 ## Anthropic
 
-- **Monthly spend limit:** $50 in the Anthropic Console (set by the owner, confirmed 2027-01-01). It does not cover WS3's in-session estimate for grounded summaries (about $90 to $125 in February and $57 to $76 in March, see [`bill-text-source-decision.md`](specs/bill-text-source-decision.md)). At the limit, every Anthropic call fails until the next month, so the owner needs to raise it or accept a pause. WS3-10's one-time spend is about $13 to $19.
+- **Monthly spend limit:** $50 in the Anthropic Console (set by the owner, confirmed 2027-01-01). It does not cover WS3's in-session estimate for grounded summaries (about $90 to $125 in February and $57 to $76 in March, see [`bill-text-source-decision.md`](specs/bill-text-source-decision.md)). At the limit, every Anthropic call fails until the next month, so new summaries would stop around mid-February until March 1. The owner chose on 2027-01-01 to keep the $50 limit and accept that. WS3-10's one-time spend is about $13 to $19.
 - **Per-run stops:** `--limit=200` and `--max-usd` (default $5) on the summary run. `--plan` prints the count and cost without spending anything. Agents never launch a backfill.
 - **Where to read spend:** the Console usage page.
 - **Models:** `claude-sonnet-5-6` for bill summaries (`KY_BILL_SUMMARY_MODEL`) and `claude-sonnet-4-6` for everything else (`KY_DEFAULT_ANTHROPIC_MODEL`), set only in [`src/lib/anthropic-model.ts`](../src/lib/anthropic-model.ts).
