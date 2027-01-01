@@ -121,6 +121,7 @@ async function fetchSponsoredBillsByPeopleId(
   peopleId: number,
   sessionName: string,
   limit: number,
+  onIncomplete?: () => void,
 ): Promise<Array<KYBill & { sponsors?: unknown }>> {
   const { data, error } = await supabase
     .from('ky_bills')
@@ -130,7 +131,10 @@ async function fetchSponsoredBillsByPeopleId(
     .order('last_action_date', { ascending: false, nullsFirst: false })
     .limit(limit);
 
-  if (error || !data) return [];
+  if (error || !data) {
+    onIncomplete?.();
+    return [];
+  }
   return data as Array<KYBill & { sponsors?: unknown }>;
 }
 
@@ -351,10 +355,12 @@ export async function fetchMemberSessionsForLegislator(
 
 /**
  * Sponsored bill rows for a LegiScan-matched lawmaker, current/most-recent regular session.
+ * `onIncomplete` is called when a read failed, so an empty list is not mistaken for "no bills".
  */
 export async function fetchSponsoredBillsForLegislator(
   leg: KYLegislator,
   options?: { limit?: number; sessionName?: string },
+  onIncomplete?: () => void,
 ): Promise<MemberSponsoredBill[]> {
   const supabase = createAnonClient();
   if (!supabase) return [];
@@ -368,7 +374,7 @@ export async function fetchSponsoredBillsForLegislator(
   }
 
   if (peopleId != null && Number.isFinite(peopleId)) {
-    const byId = await fetchSponsoredBillsByPeopleId(supabase, peopleId, sessionName, limit);
+    const byId = await fetchSponsoredBillsByPeopleId(supabase, peopleId, sessionName, limit, onIncomplete);
     if (byId.length > 0) return toSponsoredBills(byId, leg);
   }
 
@@ -381,7 +387,10 @@ export async function fetchSponsoredBillsForLegislator(
     .order('last_action_date', { ascending: false, nullsFirst: false })
     .limit(500);
 
-  if (error || !data) return [];
+  if (error || !data) {
+    onIncomplete?.();
+    return [];
+  }
 
   const matched: Array<KYBill & { sponsors?: unknown }> = [];
   for (const row of data) {

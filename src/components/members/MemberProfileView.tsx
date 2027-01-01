@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import {
   Box,
   Button,
@@ -36,6 +36,7 @@ import {
   isKentuckyGovernor,
   kyLegislatorCampaignWebsite,
   kyLegislaturePublicUrl,
+  memberProfilePath,
   normalizeBallotpediaHref,
 } from '@/lib/ky-member-utils';
 import { KENTUCKY_GOVERNOR_OFFICE_URL } from '@/components/civic/GovernorBeshearChip';
@@ -45,6 +46,7 @@ import { ICON_REM, INTERACTION, TYPE, SECTION_TITLE_DISPLAY_SX } from '@/lib/ui-
 import { BillNumber } from '@/components/bills/BillNumber';
 import { formatKyIsoDateShort } from '@/lib/bill-display';
 import { kyBillPath } from '@/lib/ky-bill-slug';
+import { memberSessionPath } from '@/lib/member-session-path';
 import { kyDistrictPath, kyDistrictRefForLegislator, kyDistrictShortName } from '@/lib/ky-district-pages';
 import { shortKyCommitteeLabel } from '@/lib/ky-committee-display';
 import { ChamberChip, CommitteeKindChip } from '@/components/ui/Chip';
@@ -227,7 +229,6 @@ export function MemberProfileView({
   committeeAssignments?: MemberCommitteeAssignment[];
 }) {
   const router = useRouter();
-  const pathname = usePathname();
   const [voteFilter, setVoteFilter] = useState<VoteFilter>('all');
   const [voteSearch, setVoteSearch] = useState('');
   const [voteSort, setVoteSort] = useState<'newest' | 'oldest'>('newest');
@@ -238,7 +239,7 @@ export function MemberProfileView({
     if (next === sessionName) return;
     setVoteFilter('all');
     setVoteSearch('');
-    router.push(`${pathname}?session=${encodeURIComponent(next)}`, { scroll: false });
+    router.push(memberSessionPath(memberProfilePath(leg), next, sessionOptions[0]), { scroll: false });
   };
 
   /**
@@ -426,7 +427,7 @@ export function MemberProfileView({
             </Box>
             <SignupCta
               surface="member_profile"
-              next={pathname}
+              next={memberProfilePath(leg)}
               memberId={leg.id}
               title={`Follow what ${legislatorRoleTitle(leg)} ${leg.last_name ?? leg.name} sponsors`}
               body="With a free account you can follow any of these bills and get an email digest when they move. Committee follows work the same way."

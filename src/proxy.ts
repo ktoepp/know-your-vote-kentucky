@@ -2,8 +2,20 @@ import { type NextRequest, NextResponse } from 'next/server';
 import { updateSession } from '@/lib/supabase/middleware';
 import { shouldRefreshSupabaseSession } from '@/lib/supabase/session-middleware';
 import { checkAdminAccess } from '@/lib/auth/shared-secret';
+import { legacyMemberSessionRedirect } from '@/lib/member-session-path';
 
 export async function proxy(request: NextRequest) {
+  const memberSession = legacyMemberSessionRedirect(
+    request.nextUrl.pathname,
+    request.nextUrl.searchParams.get('session'),
+  );
+  if (memberSession) {
+    const url = request.nextUrl.clone();
+    url.pathname = memberSession;
+    url.searchParams.delete('session');
+    return NextResponse.redirect(url, 308);
+  }
+
   const sessionResponse = shouldRefreshSupabaseSession(request)
     ? await updateSession(request)
     : NextResponse.next({ request });

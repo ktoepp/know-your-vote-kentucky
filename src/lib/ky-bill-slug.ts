@@ -27,9 +27,21 @@ export type KyBillSlugParts = {
 export function kyBillSlug(bill: { bill_number: string; session?: string | null }): string | null {
   const bn = normalizeKyBillDesignation(bill.bill_number).toLowerCase();
   if (!/^[a-z]{1,4}\d{1,5}$/.test(bn)) return null;
-  const m = SESSION_LABEL_RE.exec((bill.session ?? '').trim());
+  const session = kySessionSlug(bill.session);
+  return session ? `${bn}-${session}` : null;
+}
+
+/** "2026 Regular Session" → "2026rs"; null when the label isn't a recognized session. */
+export function kySessionSlug(session: string | null | undefined): string | null {
+  const m = SESSION_LABEL_RE.exec((session ?? '').trim());
   if (!m) return null;
-  return `${bn}-${m[1]}${m[2]!.toLowerCase() === 'special' ? 'ss' : 'rs'}`;
+  return `${m[1]}${m[2]!.toLowerCase() === 'special' ? 'ss' : 'rs'}`;
+}
+
+/** "2026rs" → "2026 Regular Session"; null when `raw` isn't a session slug. */
+export function kySessionFromSlug(raw: string): string | null {
+  const m = /^(\d{4})(rs|ss)$/.exec(raw);
+  return m ? `${m[1]} ${m[2] === 'ss' ? 'Special' : 'Regular'} Session` : null;
 }
 
 /** Parse a slug back to its bill number + session label; null when `raw` isn't a slug. */

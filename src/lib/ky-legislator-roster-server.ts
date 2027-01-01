@@ -117,7 +117,9 @@ const getCachedFullLegislatorRoster = unstable_cache(
     const supabase = createAnonClient();
     if (!supabase) return [];
     const { data, error } = await supabase.from('ky_legislators').select('*');
-    if (error || !data?.length) return [];
+    // Throw rather than return []: an empty roster makes every profile a 404, and both this
+    // cache and the page cache would keep it. A thrown read keeps the last good copy.
+    if (error || !data?.length) throw new Error(`Legislator roster read failed: ${error?.message ?? 'no rows'}`);
     return dedupeKyLegislators(data as KYLegislator[]);
   },
   ['ky-roster-full'],

@@ -9,15 +9,32 @@ import { cacheCompleteOnly } from '@/lib/cache-complete-only';
 import { getCivicDataSessionName } from '@/lib/ky-sessions';
 
 /**
- * Cached reads for member profiles. The page reads `?session=`, so it renders on every request;
- * without this, each view (mostly crawlers) repeats the two heaviest queries on the site and
- * slows everything else in the database, including search.
+ * Cached reads for member profiles. Pages are cached for 5 minutes; these hold the two heaviest
+ * queries on the site for an hour, so a page refresh does not repeat them.
  */
 const MEMBER_PROFILE_REVALIDATE_SECONDS = 3600;
 
-export function getMemberSessions(leg: KYLegislator): Promise<string[]> {
+/** How long a page built from a failed read may stay cached. */
+const INCOMPLETE_PAGE_REVALIDATE_SECONDS = 15;
+
+/**
+ * Shorten this page's cache life. Next.js revalidates a page at the shortest interval of any
+ * cached read it makes, so one short-lived read is enough. Call it when a read failed: a
+ * timeout must not show "no sponsored bills" to everyone for 5 minutes.
+ */
+export async function shortenPageCache(): Promise<void> {
+  await unstable_cache(async () => true, ['ky-member-page-incomplete'], {
+    revalidate: INCOMPLETE_PAGE_REVALIDATE_SECONDS,
+  })();
+}
+
+export function getMemberSessions(leg: KYLegislator, onIncomplete?: () => void): Promise<string[]> {
   return cacheCompleteOnly(
-    (onIncomplete) => fetchMemberSessionsForLegislator(leg, onIncomplete),
+    (incomplete) =>
+      fetchMemberSessionsForLegislator(leg, () => {
+        incomplete();
+        onIncomplete?.();
+      }),
     (read) =>
       unstable_cache(
         read,
@@ -30,9 +47,14 @@ export function getMemberSessions(leg: KYLegislator): Promise<string[]> {
 export function getMemberVoteRecord(
   leg: KYLegislator,
   options: { sessionName: string; maxRows: number; recentLimit: number },
+  onIncomplete?: () => void,
 ): Promise<MemberVoteRecord> {
   return cacheCompleteOnly(
-    (onIncomplete) => fetchMemberVoteRecord(leg, options, onIncomplete),
+    (incomplete) =>
+      fetchMemberVoteRecord(leg, options, () => {
+        incomplete();
+        onIncomplete?.();
+      }),
     (read) =>
       unstable_cache(
         read,
