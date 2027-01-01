@@ -14,7 +14,7 @@ No Vercel dashboard change is needed for the preview gate — `VERCEL_ENV` is a 
 build-time system var that `next.config.ts` now exposes to the client bundle.
 
 > Verify after deploy: open a **preview** URL, check the browser Network tab → there should be
-> **no** requests to `us.i.posthog.com`. On **production** (kyvky.com) they should appear.
+> **no** requests to `us.i.posthog.com`. On **production** (www.kyvky.org) they should appear.
 
 ## What must be configured in the PostHog UI (cannot be done in code)
 
@@ -37,6 +37,15 @@ These live in **PostHog → Settings → Project → "Internal and test users"**
 
 4. **Bot/crawler filtering.** PostHog Web Analytics has a built-in **"Filter out bots"** toggle —
    confirm it's on. (PostHog drops common bot user-agents server-side when enabled.)
+   The project's test-account filter also excludes events where `$virt_is_bot` is true (since 2027-01-01).
+   Custom bot rules (**Settings → Environment → Custom bots**) feed that property:
+   - CN/SG/HK scraper: country CN, SG or HK, and no referrer (`$direct`)
+   - Direct visits from outside the US and Canada
+   - 800x600 headless browser: screen of exactly 800 by 600
+   - GuardianEye: the owner's own site monitor, by user agent
+
+   Never exclude `Chrome/N.0.0.0` user agents. Current Chrome and Edge report their version that way,
+   so a rule like that hides real visitors.
 
 5. **Apply the filter everywhere.** When you create the "Internal and test users" filter, set it
    as the **default test-account filter** so it's pre-applied to insights, funnels, and web
@@ -53,3 +62,7 @@ funnels / flags. It's data-driven and adds nothing until events have accumulated
 PostHog **Action subscriptions** (e.g. `user_registered`, `bill_followed` → Slack) are configured
 in the PostHog UI, independent of the repo's webhook plumbing in `src/lib/slack-webhook.ts`.
 If you streamline Slack channels, review those subscriptions there too — they are not in version control.
+
+Since 2027-01-01, PostHog posts these to Slack: a weekly summary in `#analytics` (Mondays at 13:00 UTC,
+Kentucky visitors and district lookups for the last 8 full weeks), the signup alert, and the error
+tracking alerts. The two daily DAU/WAU reports are paused.

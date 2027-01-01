@@ -24,7 +24,7 @@ Decision KPIs get ledger columns. Context KPIs have a query and are run on deman
 
 Every PostHog query applies all four. In the queries below, `{FROM}` / `{TO}` mark the period literals to edit together.
 
-- **E-test (project test-account filter).** Cohort 339637 "Internal / Test users" (`not_in`) plus `$current_url` not containing `vercel.app`, as set in project settings with `test_account_filters_default_checked: true` (read 2026-11-05). The cohort is: person property `$internal_or_test_user = true`, OR viewed a page whose URL contains `vercel.app` in the last 30 days. HogQL: `person_id NOT IN COHORT 339637` (syntax confirmed by running it, 2026-11-05) and `NOT (coalesce(properties.$current_url, '') ILIKE '%vercel.app%')`. Typed PostHog queries use `filterTestAccounts: true`.
+- **E-test (project test-account filter).** Cohort 339637 "Internal / Test users" (`not_in`) plus `$current_url` not containing `vercel.app`, as set in project settings with `test_account_filters_default_checked: true` (read 2026-11-05). **Changed 2027-01-01:** the PostHog project filter now also requires `$virt_is_bot = false`, so `filterTestAccounts: true` excludes more than the HogQL below does. Sometime between 2026-11-05 and 2027-01-01 it also excluded every user agent matching `Chrome/N.0.0.0`, which is all current Chrome and Edge (149 of 243 Kentucky visitors over 28 days). That rule was removed on 2027-01-01. The HogQL queries never used it, so only typed queries such as `kpi-3-posthog` and dashboards read during that time are too low. The cohort is: person property `$internal_or_test_user = true`, OR viewed a page whose URL contains `vercel.app` in the last 30 days. HogQL: `person_id NOT IN COHORT 339637` (syntax confirmed by running it, 2026-11-05) and `NOT (coalesce(properties.$current_url, '') ILIKE '%vercel.app%')`. Typed PostHog queries use `filterTestAccounts: true`.
 - **E-auth-bot.** Exclude any person whose `$pageview`s **in the query's period** are all on paths starting `/auth/`, number at most 2, and all have `$referring_domain = '$direct'`. Evidence (T6): about 205 such persons on 2026-09-01 → 10-06, each with one pageview on `/auth/login`, almost all Chrome, mostly Linux from cloud regions. On 2026-11-05 this rule removed 223 persons in Jun–Sep (211 of them in September). `posthog-js` already drops `navigator.webdriver` and known bot user agents client-side.
 - **E-scraper.** Exclude any person whose `$pageview`s **in the query's period** all have `$geoip_country_code` in (`CN`, `SG`, `HK`), number at most 2, and all have `$referring_domain = '$direct'`. Evidence (2026-12-12): in the ISO weeks of 2026-11-16 and 2026-11-30, 6,326 such persons over 2026-09-13 → 12-13 (nearly all in those two weeks), each with one pageview, almost all desktop Chrome on Windows or macOS, mostly on `/bills/*`. PostHog's user-agent bot detection (`isLikelyBot`) does not flag them. Queries with the Kentucky or US condition (KPI-1 and the KPIs built on it) already exclude them; KPI-2 and any query without a country condition must add the block below. Vercel spend in those weeks stayed within the normal range, so the site does not block this traffic.
 - **E-internal.** n/a (pre-WS7-02b). Once WS7-02b merges, exclude persons or events carrying its internal marker here and in every query.
@@ -84,7 +84,7 @@ SELECT fw AS cohort_week, countIf(ky1 = 1) AS ky_new,
 FROM pp GROUP BY fw ORDER BY fw
 ```
 
-`kpi-3-posthog` (continuity only, no E-auth-bot): PostHog → Retention, `$pageview` first time → `$pageview`, period Week, `filterTestAccounts: true`, same window. The project's weeks start on **Sunday** (`week_start_day: 0`), so a row pools cohorts whose Sunday falls in the month.
+`kpi-3-posthog` (continuity only, no E-auth-bot): PostHog → Retention, `$pageview` first time → `$pageview`, period Week, `filterTestAccounts: true`, same window. That filter changed on 2027-01-01 (see E-test), so compare later readings with earlier ones only after re-running the earlier months. The project's weeks start on **Sunday** (`week_start_day: 0`), so a row pools cohorts whose Sunday falls in the month.
 
 ### KPI-4
 
@@ -233,7 +233,7 @@ GROUP BY source ORDER BY searches DESC
 -- handoff-outbound-links: Task 2, outbound clicks on member profiles by destination host (autocapture).
 SELECT domain(elements_chain_href) AS host, count() AS clicks, uniq(person_id) AS persons
 FROM events WHERE event = '$autocapture' AND properties.$pathname LIKE '/members/%'
-  AND elements_chain_href LIKE 'http%' AND NOT (domain(elements_chain_href) ILIKE '%kyvky.com')
+  AND elements_chain_href LIKE 'http%' AND NOT match(domain(elements_chain_href), 'kyvky\\.(com|org)$')
   AND timestamp >= toDateTime('2026-09-01') AND timestamp < toDateTime('2026-10-07')
   AND NOT (coalesce(properties.$current_url, '') ILIKE '%vercel.app%') AND person_id NOT IN COHORT 339637
   -- E-auth-bot block here, same dates; E-internal: n/a (pre-WS7-02b)
