@@ -267,7 +267,7 @@ export const MemberCard = React.memo(function MemberCard({
                   variant="body2"
                   href={telHref}
                   fontWeight={600}
-                  sx={{ color: 'primary.main', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
+                  sx={{ display: 'inline-block', py: 0.5, color: 'primary.main', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
                 >
                   {displayPhone}
                 </Typography>

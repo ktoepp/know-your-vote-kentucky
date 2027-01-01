@@ -81,7 +81,8 @@ export function CommitteeMeetingCard({
           ? `${committeeName} meeting on ${formatKyMeetingDate(meeting.meeting_date)}`
           : `Committee meeting on ${formatKyMeetingDate(meeting.meeting_date)}`
       }${cancelled ? ' (cancelled)' : ''}`}
-      sx={cancelled ? { opacity: 0.68, '&:hover': { opacity: 1 } } : undefined}
+      // Recede with a tint, not opacity: fading the card drops its text below 4.5:1.
+      sx={cancelled ? { bgcolor: 'background.default' } : undefined}
       header={
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
           {committee ? <CommitteeTagRow committee={committee} /> : null}

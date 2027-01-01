@@ -3,7 +3,6 @@ import {
   Box,
   Button,
   Container,
-  Divider,
   List,
   ListItem,
   ListItemText,
@@ -72,39 +71,38 @@ export default function LegislatureResourcesPage() {
 
         <List disablePadding sx={{ mt: 3 }}>
           {EXTERNAL_RESOURCES.map((r, index) => (
-            <Box key={r.href}>
-              {index > 0 && <Divider component="li" />}
-              <ListItem
-                alignItems="flex-start"
-                sx={{
-                  py: 2,
-                  px: 0,
-                  flexDirection: { xs: 'column', sm: 'row' },
-                  gap: { xs: 1, sm: 2 },
-                }}
+            <ListItem
+              key={r.href}
+              divider={index < EXTERNAL_RESOURCES.length - 1}
+              alignItems="flex-start"
+              sx={{
+                py: 2,
+                px: 0,
+                flexDirection: { xs: 'column', sm: 'row' },
+                gap: { xs: 1, sm: 2 },
+              }}
+            >
+              <ListItemText
+                primary={
+                  <Typography variant="subtitle1" fontWeight={700} component="span">
+                    {r.title}
+                  </Typography>
+                }
+                secondary={r.description}
+                sx={{ m: 0, flex: 1 }}
+              />
+              <Button
+                href={r.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="outlined"
+                size="small"
+                endIcon={<OpenInNew sx={{ fontSize: '0.875rem' }} aria-hidden />}
+                sx={{ textTransform: 'none', flexShrink: 0 }}
               >
-                <ListItemText
-                  primary={
-                    <Typography variant="subtitle1" fontWeight={700} component="span">
-                      {r.title}
-                    </Typography>
-                  }
-                  secondary={r.description}
-                  sx={{ m: 0, flex: 1 }}
-                />
-                <Button
-                  href={r.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  variant="outlined"
-                  size="small"
-                  endIcon={<OpenInNew sx={{ fontSize: '0.875rem' }} aria-hidden />}
-                  sx={{ textTransform: 'none', flexShrink: 0 }}
-                >
-                  Visit site
-                </Button>
-              </ListItem>
-            </Box>
+                Visit site
+              </Button>
+            </ListItem>
           ))}
         </List>
 

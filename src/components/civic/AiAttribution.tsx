@@ -119,7 +119,7 @@ export function AiGeneratedBlock({
         {aiSummaryBasisLine(basis)}
       </Typography>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 0.5 }}>
-        <Typography variant="subtitle1" fontWeight={700}>
+        <Typography variant="subtitle1" component="h2" fontWeight={700}>
           {title}
         </Typography>
         {beta && <Chip label="Beta" size="small" color="warning" variant="outlined" sx={CHIP.compact} />}

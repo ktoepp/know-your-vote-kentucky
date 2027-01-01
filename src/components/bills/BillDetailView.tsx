@@ -237,7 +237,9 @@ function VoteTallyBar({ yea, nay, nv, absent }: { yea: number; nay: number; nv: 
     >
       {segments.map((s) => (
         <MuiTooltip key={s.key} title={`${s.label}: ${s.count}`} arrow enterDelay={200}>
-          <Box sx={{ flexGrow: s.count, flexBasis: 0, minWidth: '3px', bgcolor: s.color }} />
+          {/* Hidden from assistive tech: the bar's own label gives the counts, and MUI
+              would otherwise copy the tooltip into an aria-label on a plain div. */}
+          <Box aria-hidden sx={{ flexGrow: s.count, flexBasis: 0, minWidth: '3px', bgcolor: s.color }} />
         </MuiTooltip>
       ))}
     </Box>

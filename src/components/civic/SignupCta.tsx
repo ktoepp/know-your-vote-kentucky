@@ -47,7 +47,7 @@ export function SignupCta({ surface, next, memberId, title, body, sx }: SignupCt
         ...sx,
       }}
     >
-      <Typography id={`signup-cta-${surface}`} variant="subtitle2" fontWeight={700} gutterBottom>
+      <Typography id={`signup-cta-${surface}`} variant="subtitle2" component="h2" fontWeight={700} gutterBottom>
         {title}
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6, mb: 1.5 }}>
