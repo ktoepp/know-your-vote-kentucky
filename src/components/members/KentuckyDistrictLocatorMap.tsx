@@ -226,7 +226,7 @@ export function KentuckyDistrictLocatorMap({
     <Box
       component={Link}
       href={`/members/map?chamber=${chamber}&district=${districtNumber}`}
-      aria-label={`Map of Kentucky highlighting ${districtLabel}. Select to open the interactive district map.`}
+      aria-label={`Map of Kentucky highlighting ${districtLabel}. Select to explore the district map.`}
       sx={{
         ...frameSx,
         textDecoration: 'none',

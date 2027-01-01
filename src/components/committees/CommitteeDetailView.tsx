@@ -436,7 +436,8 @@ export function CommitteeDetailView({
                             border: '1px solid',
                             borderColor: 'divider',
                             scrollMarginTop: '80px',
-                            ...(cancelled ? { opacity: 0.68 } : null),
+                            // Recede with a tint, not opacity: fading the card drops its text below 4.5:1.
+                            ...(cancelled ? { bgcolor: 'background.default' } : null),
                           }}
                         >
                           <Box sx={{ p: 2.5 }}>

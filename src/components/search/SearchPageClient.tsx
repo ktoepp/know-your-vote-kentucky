@@ -149,7 +149,7 @@ function MemberResultCard({ member }: { member: KyMemberSearchResult }) {
         {(member.last_name || member.name || '?').charAt(0).toUpperCase()}
       </Avatar>
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant="subtitle1" fontWeight={700} noWrap>
+        <Typography variant="subtitle1" component="h3" fontWeight={700} noWrap>
           {member.name}
         </Typography>
         <Typography variant="body2" color="text.secondary" noWrap>
@@ -185,7 +185,7 @@ function CommitteeResultCard({ committee }: { committee: KyCommitteeSearchResult
         <Gavel />
       </Avatar>
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant="subtitle1" fontWeight={700} noWrap>
+        <Typography variant="subtitle1" component="h3" fontWeight={700} noWrap>
           {normalizeKyGaDisplayName(committee.name)}
         </Typography>
         <Typography variant="body2" color="text.secondary" noWrap>

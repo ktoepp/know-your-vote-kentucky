@@ -206,6 +206,8 @@ export default function SiteFooter() {
                   fontSize: '0.75rem',
                   color: 'text.secondary',
                   textUnderlineOffset: 3,
+                  display: 'inline-block',
+                  py: 0.5,
                   '&:hover': { color: 'primary.main' },
                 }}
               >

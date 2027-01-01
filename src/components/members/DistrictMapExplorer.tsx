@@ -969,7 +969,7 @@ export default function DistrictMapExplorer() {
 
           <Accordion elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, '&:before': { display: 'none' } }}>
             <AccordionSummary expandIcon={<ExpandMoreIcon />}>
-              <Typography variant="subtitle2" fontWeight={600}>
+              <Typography variant="subtitle2" component="h2" fontWeight={600}>
                 How to contact your legislators
               </Typography>
             </AccordionSummary>

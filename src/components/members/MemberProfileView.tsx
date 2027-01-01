@@ -284,7 +284,7 @@ export function MemberProfileView({
           {
             href: officialProfileUrl,
             label: 'Official profile (KY Legislature)',
-            ariaLabel: `Official Kentucky Legislature profile for ${leg.name} (opens in a new tab)`,
+            ariaLabel: `Official profile (KY Legislature) for ${leg.name} (opens in a new tab)`,
           },
         ]
       : []),

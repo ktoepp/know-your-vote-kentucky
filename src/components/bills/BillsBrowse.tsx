@@ -496,7 +496,7 @@ export function BillsBrowse({
               key={q}
               label={label}
               icon={<Search fontSize="small" aria-hidden />}
-              aria-label={`Search bills for "${q}"`}
+              aria-label={`${label}: search bills`}
               size="small"
               clickable
               variant="outlined"

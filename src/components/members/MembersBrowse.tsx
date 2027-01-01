@@ -65,7 +65,7 @@ function ChamberJumpTile({ chamber, count }: { chamber: 'house' | 'senate'; coun
   const inner = (
     <>
       <Box>
-        <Typography variant="subtitle1" fontWeight={700} sx={{ lineHeight: 1.2 }}>
+        <Typography variant="subtitle1" component="p" fontWeight={700} sx={{ lineHeight: 1.2 }}>
           {label}
         </Typography>
         <Typography variant="body2" color="text.secondary">
@@ -112,7 +112,6 @@ function ChamberJumpTile({ chamber, count }: { chamber: 'house' | 'senate'; coun
     <Box
       component="a"
       href={`#${targetId}`}
-      aria-label={`Jump to the ${label} list, ${countLabel}`}
       sx={{
         ...baseSx,
         color: 'inherit',
