@@ -207,7 +207,7 @@ ${draft}
 Check every sentence against the source and record the result with the ${FACT_CHECK_TOOL} tool, one entry per sentence, in order:
 - evidence: 1 to 4 short passages that together support every claim in the sentence, each copied word for word from one place in the source, without "..." or other changes.
 - problem: compare the sentence with those passages word by word. Name anything the passages do not support, or null. Look for: current law described as new; "may" where the source says "shall", or the reverse; "all" where the source covers some; an exception, waiver or condition left out that changes who is covered; a deadline applied to the wrong people; a dollar amount tied to the wrong purpose; two separate rules joined into one; an allegation called a finding; a power the source does not grant; a comment on meaning or effect that the source does not make.
-- final_sentence: the sentence, corrected so the passages support every word. Prefer removing a doubtful detail to rewording it. Use null to drop the sentence. Follow all the rules for a summary.`,
+- final_sentence: the sentence, corrected so the passages support every word. Prefer removing a doubtful detail to rewording it. Use null to drop the sentence. Keep the first sentence on the bill's main subject, and correct it instead of dropping it. Follow all the rules for a summary.`,
       },
     ],
     tool_choice: { type: 'tool', name: FACT_CHECK_TOOL },
@@ -275,23 +275,33 @@ export function billSummaryRequestBase(input: BillSummaryInputV2) {
   } satisfies Partial<Anthropic.MessageCreateParamsNonStreaming>;
 }
 
-function normalizeForEvidence(s: string): string {
-  return s
+/** Words only: case, punctuation, spacing, change marks and line-end hyphens do not count. */
+function evidenceWords(s: string): string {
+  const words = s
     .split(ADDED_OPEN).join('')
     .split(ADDED_CLOSE).join('')
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u201c\u201d]/g, '"')
     // Words split by a hyphen at a line end ("twenty-\nfive") compare as one word.
     .replace(/-\s+/g, '-')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .toLowerCase();
+    .toLowerCase()
+    .match(/[\p{L}\p{N}$%]+/gu);
+  return ` ${(words ?? []).join(' ')} `;
 }
 
-/** True when `quote` appears word for word in `source`, ignoring case, spacing and change marks. */
+/** The bill as it would read once amended: without the deleted words. */
+const withoutDeletions = (s: string) => s.replace(/\[[^[\]]*\]/g, ' ');
+
+/**
+ * True when `quote` appears word for word in `source`. A quote may include the words the
+ * bill deletes, as the text prints them, or skip them, as the amended law will read.
+ */
 export function evidenceInSource(quote: string | null, source: string): boolean {
-  const q = normalizeForEvidence(quote ?? '');
-  return q.length >= MIN_EVIDENCE_CHARS && normalizeForEvidence(source).includes(q);
+  if ((quote ?? '').trim().length < MIN_EVIDENCE_CHARS) return false;
+  const q = evidenceWords(quote ?? '');
+  return (
+    q.trim() !== '' &&
+    (evidenceWords(source).includes(q) ||
+      evidenceWords(withoutDeletions(source)).includes(evidenceWords(withoutDeletions(quote ?? ''))))
+  );
 }
 
 type RecordedSummary = { summary: string; who_may_affect: string | null; audience_evidence: string | null };
@@ -325,13 +335,23 @@ function isFactCheck(v: unknown): v is { sentences: CheckedSentence[] } {
   );
 }
 
-/** Keeps only the checked sentences whose every quote really is in the source. */
-export function supportedSummary(sentences: CheckedSentence[], source: string): string {
-  return sentences
-    .filter((c) => c.evidence.length > 0 && c.evidence.every((quote) => evidenceInSource(quote, source)))
-    .map((c) => c.final_sentence?.trim() ?? '')
-    .filter(Boolean)
-    .join(' ');
+/**
+ * Joins the checked sentences whose every quote really is in the source. Returns null when
+ * the lead sentence is lost: what is left would pass for the whole bill, and it is not.
+ */
+export function supportedSummary(
+  sentences: CheckedSentence[],
+  source: string,
+  log: (line: string) => void = () => {},
+): string | null {
+  const kept = sentences.map((c, i) => {
+    const text = c.final_sentence?.trim() ?? '';
+    const badQuote = c.evidence.find((quote) => !evidenceInSource(quote, source));
+    if (text && c.evidence.length > 0 && badQuote === undefined) return text;
+    log(`sentence ${i + 1} dropped: ${!text ? `check removed it (${c.problem})` : `quote not in the bill: ${badQuote ?? '(none given)'}`}`);
+    return '';
+  });
+  return kept[0] ? kept.filter(Boolean).join(' ') : null;
 }
 
 export type BillSummaryResultV2 =
@@ -367,7 +387,9 @@ export async function generateBillSummaryV2(
     if (!isFactCheck(check)) return unusable();
 
     const source = [input.text?.body ?? input.description ?? '', input.editorNotes ?? ''].join('\n');
-    const summary = supportedSummary(check.sentences, source);
+    const summary = supportedSummary(check.sentences, source, (line) =>
+      console.warn(`[KY-Content] ${input.billNumber}: ${line}`),
+    );
     if (!summary) return unusable();
     const audience = draft.who_may_affect?.trim();
     const keepAudience = !!audience && evidenceInSource(draft.audience_evidence, source);

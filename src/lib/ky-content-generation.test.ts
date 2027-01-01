@@ -107,6 +107,11 @@ describe("evidenceInSource", () => {
     assert.ok(evidenceInSource("a NURSERY  shall pay twenty-five dollars", source));
     assert.ok(evidenceInSource("the Kentucky coffeetree and the tulip poplar", source));
   });
+  test("accepts an amended passage quoted with or without its deleted words", () => {
+    assert.ok(evidenceInSource("tulip poplar {+are+}[is] named the state", source));
+    assert.ok(evidenceInSource("the tulip poplar are named the state trees", source));
+    assert.ok(!evidenceInSource("the tulip poplar will be named the state trees", source));
+  });
   test("rejects a paraphrase, a short quote and no quote", () => {
     assert.ok(!evidenceInSource("nurseries must pay twenty-five dollars", source));
     assert.ok(!evidenceInSource("A nursery", source));
@@ -165,6 +170,8 @@ describe("generateBillSummaryV2", () => {
       client([draft, new Error("overloaded")]),
       client([draft, [{ type: "text", text: "Looks fine." }]]),
       client([draft, checked({ ...supported, final_sentence: null })]),
+      // Losing the lead sentence would leave a side detail standing for the whole bill.
+      client([draft, checked({ ...supported, evidence: ["an invented quote, not there"] }, supported)]),
       null,
     ]) {
       assert.ok("unavailable" in (await generateBillSummaryV2(input, c)));
