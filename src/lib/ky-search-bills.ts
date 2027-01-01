@@ -398,15 +398,28 @@ function compareSessionsDescKy(a: KYBill, b: KYBill): number {
  * (avoids PostgREST `.or()` comma-splitting on queries like "Effective Dates, Emergency"),
  * LegiScan `legiscan_subjects_search` (`ilike`),
  * plus exact match on curated `topics[]` (homepage/chip UX).
+ *
+ * One failed query (usually a statement timeout) does not fail the search: the rows the others
+ * found are returned and `onPartial` is called. If a query failed and nothing was found, this
+ * throws, because "no results" would be a claim we cannot support.
  */
 export async function fetchKyBillsMatchingSearch(
   supabase: SupabaseClient,
   q: string,
   limit = 20,
   filters: KyBillSearchFilters = {},
+  onPartial?: (failure: unknown) => void,
 ): Promise<KYBill[]> {
   const safe = q.trim();
   if (!safe) return [];
+
+  /** First query that failed for a real reason (not a missing migration). */
+  let legFailure: { error: unknown } | null = null;
+  const rowsOrNull = (res: { data: KYBill[] | null; error: unknown }): KYBill[] | null => {
+    if (!res.error) return res.data;
+    legFailure ??= { error: res.error };
+    return null;
+  };
 
   const hasPostFilters = Boolean(
     filters.chamber ||
@@ -465,11 +478,14 @@ export async function fetchKyBillsMatchingSearch(
               '[ky-search-bills] ky_bills_plain_search RPC unavailable (run migrations 017+018 or reload schema). Falling back to ilike legs only until restart.',
             );
           }
-        } else if (process.env.NODE_ENV === 'development') {
-          console.warn(
-            '[ky-search-bills] ky_bills_plain_search RPC failed (FTS leg skipped); ilike legs still apply.',
-            ftsRes.error.message ?? ftsRes.error,
-          );
+        } else {
+          legFailure ??= { error: ftsRes.error };
+          if (process.env.NODE_ENV === 'development') {
+            console.warn(
+              '[ky-search-bills] ky_bills_plain_search RPC failed (FTS leg skipped); ilike legs still apply.',
+              ftsRes.error.message ?? ftsRes.error,
+            );
+          }
         }
       } else {
         ftsRows = (ftsRes.data as KYBill[] | null) ?? null;
@@ -492,11 +508,14 @@ export async function fetchKyBillsMatchingSearch(
               '[ky-search-bills] ky_bills_popular_name_search RPC unavailable (run migration 044 or reload schema). Skipping popular-name leg until restart.',
             );
           }
-        } else if (process.env.NODE_ENV === 'development') {
-          console.warn(
-            '[ky-search-bills] ky_bills_popular_name_search RPC failed (popular-name leg skipped).',
-            pnRes.error.message ?? pnRes.error,
-          );
+        } else {
+          legFailure ??= { error: pnRes.error };
+          if (process.env.NODE_ENV === 'development') {
+            console.warn(
+              '[ky-search-bills] ky_bills_popular_name_search RPC failed (popular-name leg skipped).',
+              pnRes.error.message ?? pnRes.error,
+            );
+          }
         }
       } else {
         popularNameRows = (pnRes.data as KYBill[] | null) ?? null;
@@ -554,12 +573,10 @@ export async function fetchKyBillsMatchingSearch(
     let idx = 0;
     if (compactDesignation) {
       const res = supplementResults[idx++]!;
-      if (res.error) throw res.error;
-      billNumberCompactRows = res.data;
+      billNumberCompactRows = rowsOrNull(res);
     }
     if (queryLegiscanSubjects) {
       const res = supplementResults[idx++]!;
-      if (res.error && !isMissingLegiscanSubjectsSearchColumn(res.error)) throw res.error;
       if (res.error && isMissingLegiscanSubjectsSearchColumn(res.error)) {
         omitLegiscanSubjectSearchFilter = true;
         if (process.env.NODE_ENV === 'development') {
@@ -568,18 +585,16 @@ export async function fetchKyBillsMatchingSearch(
           );
         }
       } else {
-        legiscanSubjectRows = res.data;
+        legiscanSubjectRows = rowsOrNull(res);
       }
     }
     {
       const res = supplementResults[idx++]!;
-      if (res.error) throw res.error;
-      topicRows = res.data;
+      topicRows = rowsOrNull(res);
     }
     while (idx < supplementResults.length) {
       const res = supplementResults[idx++]!;
-      if (res.error) throw res.error;
-      ilikeFallbackRows.push(res.data);
+      ilikeFallbackRows.push(rowsOrNull(res));
     }
 
     merged = mergeUniqueByIdAllChunks<KYBill>(
@@ -604,6 +619,12 @@ export async function fetchKyBillsMatchingSearch(
   }
   if (filters.session) {
     merged = merged.filter((b) => b.session === filters.session);
+  }
+
+  const failure = legFailure as { error: unknown } | null;
+  if (failure) {
+    if (merged.length === 0) throw failure.error;
+    onPartial?.(failure.error);
   }
 
   const rankingTokens = relevanceTokensFromQuery(safe);

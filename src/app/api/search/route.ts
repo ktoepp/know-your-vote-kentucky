@@ -32,7 +32,11 @@ export async function GET(request: NextRequest) {
     }
 
     const filters = buildKyBillSearchFiltersFromUrlSearch(searchParams);
-    const bills = await fetchKyBillsMatchingSearch(supabase, q, limit, filters);
+    let partial = false;
+    const bills = await fetchKyBillsMatchingSearch(supabase, q, limit, filters, (failure) => {
+      partial = true;
+      console.warn('Partial search results:', failure);
+    });
 
     const results = bills.map((b) => ({
       id: b.id,
@@ -49,9 +53,11 @@ export async function GET(request: NextRequest) {
         results,
         query: q,
         count: results.length,
+        ...(partial ? { partial: true } : {}),
         attribution: LEGISCAN_API_ATTRIBUTION,
       },
-      { headers: SEARCH_CACHE_HEADERS },
+      // An incomplete list must not be cached and served to everyone else.
+      { headers: partial ? { 'Cache-Control': 'no-store' } : SEARCH_CACHE_HEADERS },
     );
   } catch (error) {
     if (error instanceof ValidationError) {
