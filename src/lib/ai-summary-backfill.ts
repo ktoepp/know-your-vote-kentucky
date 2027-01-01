@@ -20,8 +20,8 @@ import {
   type BillSummaryResultV2,
 } from './ky-content-generation';
 
-/** About one average text-based summary and its check on claude-sonnet-4-6. See docs/specs/bill-text-source-decision.md. */
-export const AVERAGE_SUMMARY_USD = 0.05;
+/** About one average text-based summary and its checks on claude-sonnet-5-6. See docs/specs/bill-text-source-decision.md. */
+export const AVERAGE_SUMMARY_USD = 0.09;
 /** Alert when more than this share of fetches fail. */
 const FETCH_ERROR_ALERT_SHARE = 0.05;
 /** System prompt, tool definitions and message wrappers of both calls. */

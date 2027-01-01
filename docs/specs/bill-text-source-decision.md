@@ -28,21 +28,21 @@ The LRC needs an exception to the operating manual's "no new crawl targets" rule
 | SB 197 (enrolled) | about 101,000 |
 | HB 500 (budget) | about 373,000 |
 
-Extraction took between 6 ms and 1.9 s. The cap is 800,000 characters (about 220,000 tokens, or $0.65 of input). `claude-sonnet-4-6` takes up to 1M tokens at the standard price. The largest 2026 act checked, HB 757, has 677,000 characters. A bill over the cap uses the official description, which describes the bill as introduced.
+Extraction took between 6 ms and 1.9 s. The cap is 800,000 characters (220,000 to 300,000 tokens, or up to about $0.90 of input across the three calls). `claude-sonnet-5-6` takes up to 1M tokens at the standard price. The largest 2026 act checked, HB 757, has 677,000 characters. A bill over the cap uses the official description, which describes the bill as introduced.
 
 `unpdf` 3.1.1 (MIT, no dependencies) was chosen over `pdfjs-dist` (37 MB installed). It is a devDependency, so nothing under `src/app` may import it.
 
-## Cost (estimates, at $3 in and $15 out per million tokens)
+## Cost (estimates, `claude-sonnet-5-6` at $2 in and $10 out per million tokens)
 
 | What | Cost |
 |---|---|
-| One summary from bill text, with its fact-check | about $0.038 (about $0.015 from the description) |
-| A session like 2025, including rewrites when a bill changes | about $77 |
-| Peak month (February) | about $47 |
-| WS3-10: 144 enacted 2026 bills that changed | about $13 |
-| 20-bill evaluation (`fixtures/ai-eval/bills-20.json`), which has 4 very long bills | about $2.60 |
+| One average summary from bill text, with both checks | about $0.075 to $0.10 |
+| A session like 2025, including rewrites when a bill changes | about $150 to $205 |
+| Peak month (February) | about $90 to $125 |
+| WS3-10: 144 enacted 2026 bills that changed | about $13 to $19 |
+| 20-bill evaluation (`fixtures/ai-eval/bills-20.json`), which has 4 very long bills | about $3 to $4 |
 
-These figures come from character counts. They include long bills read in full: 13 documents in 2025 had PDFs over 450 KB, which adds about $3 to a session like 2025. A budget-year session like 2026 had 44, which adds about $14. The fact-check reads the bill from the prompt cache, at a tenth of the input price. The cost with the fact-check has not been measured yet.
+These figures start from the sixth evaluation: $3.34 for 20 bills with 2.13 million characters. Reading the text three times, twice from the prompt cache, costs about $0.80 to $1.08 per million characters. The rest, about $0.05 to $0.08 a bill, is the model's output and thinking. An average bill is assumed to have about 20,000 characters. They include long bills read in full: 13 documents in 2025 had PDFs over 450 KB, which adds to the cost of a session like 2025. A budget-year session like 2026 had 44. February and March (about $57 to $76) would both pass a $50 monthly limit.
 
 ## First evaluation (2027-01-01, dry run, nothing saved)
 
@@ -74,6 +74,24 @@ Two changes followed. Summaries are shorter, at most 3 sentences and 75 words. A
 - **SB 197, HB 757:** no summary, because a quote was reworded or shortened with "...". Shortened quotes are now checked part by part.
 
 This does not meet the owner's condition that no summary states something its bill does not.
+
+## Fifth evaluation (2027-01-01, dry run, nothing saved)
+
+17 of 20 summaries for $2.98, with a third call that gives a verdict on each sentence. Ten bills were new to the prompts. Two bills failed, and the new bills had no wrong statement:
+
+- **SB 66:** called jail terms new that are already law. The bill only changes their list letters.
+- **HB 876:** left out that the bill covers only property the customer owns, and joined two separate rules.
+
+Two changes followed. Code now drops a sentence when none of its quotes shows a change the bill makes (`src/lib/bill-text-changes.ts`), and bill summaries moved to `claude-sonnet-5-6`. That model rejects forced tool calls, so a reply without the named tool call is not used.
+
+## Sixth evaluation (2027-01-01, commit cf4ef1c, dry run, nothing saved)
+
+20 of 20 summaries for $3.34. Of 57 sentences, 56 were supported, 1 was imprecise and none was wrong. All 19 audience lines were supported. Ten bills were picked at random and had never been used to tune the prompts. One checker read them, so this does not prove that every later summary will be right.
+
+- **HB 307 (imprecise):** reads as if every qualifying student is notified. Students normally have to agree to take part first.
+- **SB 76:** one sentence was dropped as current law. The log does not keep dropped sentences, so the drop could not be checked.
+
+This meets the owner's condition that no summary states something its bill does not.
 
 ## Check of the live v1 summaries (2027-01-01)
 

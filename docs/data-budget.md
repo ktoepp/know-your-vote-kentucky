@@ -106,11 +106,11 @@ No published rate limit is known to us [verify on the account page]. About 6 cal
 
 ## Anthropic
 
-- **Monthly spend limit:** $50 in the Anthropic Console (set by the owner, confirmed 2027-01-01). It covers WS3's in-session estimate for grounded summaries (about $47 in February and $29 in March with the fact-check, see [`bill-text-source-decision.md`](specs/bill-text-source-decision.md)). February leaves almost no room, so WS3-10's one-time spend (about $13) belongs in another month.
+- **Monthly spend limit:** $50 in the Anthropic Console (set by the owner, confirmed 2027-01-01). It does not cover WS3's in-session estimate for grounded summaries (about $90 to $125 in February and $57 to $76 in March, see [`bill-text-source-decision.md`](specs/bill-text-source-decision.md)). At the limit, every Anthropic call fails until the next month, so the owner needs to raise it or accept a pause. WS3-10's one-time spend is about $13 to $19.
 - **Per-run stops:** `--limit=200` and `--max-usd` (default $5) on the summary run. `--plan` prints the count and cost without spending anything. Agents never launch a backfill.
 - **Where to read spend:** the Console usage page.
-- **Model:** `claude-sonnet-4-6`, set only in [`src/lib/anthropic-model.ts`](../src/lib/anthropic-model.ts) (`KY_DEFAULT_ANTHROPIC_MODEL`).
-- **Model retirement date:** none announced as of 2027-01-01. Anthropic's [deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations) lists the model as Active, retiring "Not sooner than February 17, 2027", with at least 60 days' notice. It could still retire during or soon after the session. Newer models reject the forced tool call in `buildBillSummaryRequestV2`, so a switch needs a code change and the evaluation set, not only a new ID.
+- **Models:** `claude-sonnet-5-6` for bill summaries (`KY_BILL_SUMMARY_MODEL`) and `claude-sonnet-4-6` for everything else (`KY_DEFAULT_ANTHROPIC_MODEL`), set only in [`src/lib/anthropic-model.ts`](../src/lib/anthropic-model.ts).
+- **Retirement of `claude-sonnet-4-6`:** no date announced as of 2027-01-01. Anthropic's [deprecations page](https://platform.claude.com/docs/en/about-claude/model-deprecations) lists the model as Active, retiring "Not sooner than February 17, 2027", with at least 60 days' notice. It could still retire during or soon after the session. Newer models reject forced tool calls, so moving the other content needs a code change, not only a new ID.
 - **Trigger:** if retirement falls before 2027-04-30, open a model-switch WP owned by the AI-summaries workstream (WS3), using its grounded evaluation set.
 
 ## Free tiers
