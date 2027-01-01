@@ -17,7 +17,7 @@ Events only: decisions go to ADRs (WS5-03a). Personal data never goes here. Form
 - Impact: none seen; the previous version served for 13 s. The two versions differ only in tests and docs
 - Cause: n/a
 - Action: rolled back from 631a510 to d69f7c2, then promoted 631a510. 19 s from start to restored. `/`, `/bills` and `/members` returned 200 both times, and all 11 production domains moved back
-- Follow-up: after a rollback, promote a deployment so that new merges go live again (per Vercel's docs). Confirm on the next merge to `main`
+- Follow-up: none. After a rollback, always promote a deployment, or new merges may not go live. Confirmed here: the next merge (ca9cf73) went live by itself at 14:10
 
 ## 2027-01-01 · check · Migrations rebuilt and compared with the production schema
 - Detected: owner request (WS9-11b), 2027-01-01
