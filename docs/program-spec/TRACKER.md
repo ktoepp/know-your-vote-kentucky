@@ -51,7 +51,7 @@ The amendments from the 2026-10-06 consistency pass are applied in place; no sep
 | WS2-12a | Extract and correct the CSP in a tested function | WS2 | P3 | W4 | Sonnet | S | WS2-11c | Backlog | todo |
 | WS2-12b | Enforce the CSP after a production Report-Only check | WS2 | P2 | W4 | Opus | S | WS2-12a | Backlog | todo |
 | WS2-13 | Get a legal review of /privacy and /terms when a trigger fires | WS2 | P3 | W4 | Owner | S | WS2-09b | Backlog | todo |
-| WS2-14 | Run the pre-session security readiness check | WS2 | P1 | FZ | Sonnet | S | WS2-01, WS2-02, WS2-03, WS2-05, WS2-06b, WS2-07, WS2-09b, WS2-11c, WS2-15 | Backlog | todo |
+| WS2-14 | Run the pre-session security readiness check | WS2 | P1 | FZ | Sonnet | S | WS2-01, WS2-02, WS2-03, WS2-05, WS2-06b, WS2-07, WS2-09b, WS2-11c, WS2-15 | Backlog | awaiting-owner (#365) |
 | WS2-15 | Confirm 2FA and recovery codes on every vendor account that can deploy, change DNS, read user data or spend money | WS2 | P1 | W0 | Owner | S | none | Backlog | todo |
 | WS3-01 | Extract roll-call labelling into a tested library | WS3 | P0 | W0 | Sonnet | S | none | Core | done (#296) |
 | WS3-02 | Show derived vote labels on member profiles | WS3 | P0 | W0 | Sonnet | S | WS3-01 | Core | done (#303) |
@@ -91,7 +91,7 @@ The amendments from the 2026-10-06 consistency pass are applied in place; no sep
 | WS4-11 | Make one schedule registry the source of truth | WS4 | P2 | W2 | Sonnet | S | WS4-12 | Backlog | todo |
 | WS4-12 | Delete the duplicate bills and legislators runs | WS4 | P1 | W2 | Sonnet | S | none | Backlog | todo |
 | WS4-13 | Fetch new roll calls in the bills sync and delete the votes cron | WS4 | P1 | W2 | Opus | M | WS4-06 | Backlog | todo |
-| WS4-15 | Rehearse the 2027 session load against the budget | WS4 | P1 | FZ | Sonnet | S | WS4-06 (soft: the other WS4 WPs) | Backlog | todo |
+| WS4-15 | Rehearse the 2027 session load against the budget | WS4 | P1 | FZ | Sonnet | S | WS4-06 (soft: the other WS4 WPs) | Backlog | review (#365) |
 | WS4-16 | Review real session usage and publish the per-state data-cost sheet | WS4 | P2 | W4 | Sonnet | S | WS4-15 | Backlog | todo |
 | WS5-01a | Archive one-off scripts and the aliases that point at them | WS5 | P1 | W0 (merge by 10-16) | Sonnet | S | none | Backlog | todo |
 | WS5-01b | Cut npm aliases to an explicit keep-set and index `scripts/` | WS5 | P2 | W2 | Sonnet | S | WS5-01a (soft: WS5-07) | Backlog | todo |
@@ -133,7 +133,7 @@ The amendments from the 2026-10-06 consistency pass are applied in place; no sep
 | WS6-16 | Run the axe check in CI with a no-regression baseline (optional) | WS6 | P2 | W2 | Sonnet | S | WS6-08, WS1-04 | Backlog | todo |
 | WS6-17a | Raise body text size and add source links through tokens (optional) | WS6 | P2 | W2 | Sonnet | S | WS6-08 | Backlog | todo |
 | WS6-17b | Decide the heading typeface and remove Typekit if chosen (optional) | WS6 | P2 | W2 | Sonnet | S | WS6-17a | Backlog | todo |
-| WS6-19 | Run the pre-session product readiness drill | WS6 | P1 | FZ | Sonnet | S | WS6-04b, WS6-06, WS6-07, WS6-08, WS6-09b, WS6-10, WS6-11b, WS6-12a, WS6-18 | Backlog | todo |
+| WS6-19 | Run the pre-session product readiness drill | WS6 | P1 | FZ | Sonnet | S | WS6-04b, WS6-06, WS6-07, WS6-08, WS6-09b, WS6-10, WS6-11b, WS6-12a, WS6-18 | Backlog | review (#365) |
 | WS6-20 | Review session product usage and retire surfaces that did not earn their keep | WS6 | P1 | W4 | Sonnet | S | WS6-19, WS7-12, WS7-13 | Backlog | todo |
 | WS7-01 | Define the KPIs once, record a filtered baseline, and close the Tier-1 handoff | WS7 | P0 | W0 | Sonnet | M | none | Core | done (#313) |
 | WS7-02a | Correct the internal-traffic doc | WS7 | P1 | W0 | Sonnet | S | none | Backlog | todo |
@@ -153,7 +153,7 @@ The amendments from the 2026-10-06 consistency pass are applied in place; no sep
 | WS7-09f | Let signed-out visitors start the weekly email from an email link | WS7 | P1 | W2 | Sonnet | S | WS7-09d, WS6-12a | Backlog | todo |
 | WS7-10 | Remember my legislators on this device and show them on the home page | WS7 | P2 | W2 | Sonnet | M | WS3-05a | Backlog | todo |
 | WS7-14 | Record the October and election-period readout for the partner brief | WS7 | P1 | W2 | Sonnet | S | WS7-01, WS7-06 | Core | done (#355) |
-| WS7-11 | Run the pre-session measurement and email readiness drill | WS7 | P1 | FZ | Sonnet | S | WS7-01, WS7-07b, WS7-08, WS7-14; WS7-09c and WS7-09d if shipped | Core | todo |
+| WS7-11 | Run the pre-session measurement and email readiness drill | WS7 | P1 | FZ | Sonnet | S | WS7-01, WS7-07b, WS7-08, WS7-14; WS7-09c and WS7-09d if shipped | Core | review (#365) |
 | WS7-12 | Record the in-session monthly readouts | WS7 | P1 | W3 | Sonnet | S | WS7-11 | Core | todo |
 | WS7-13 | Fill measured values for the April decision | WS7 | P1 | W4 | Sonnet | S | WS7-12, WS8-08 | Core | todo |
 | WS8-01a | Confirm data rights and choose a license for KYvKY-authored content | WS8 | P1 | W2 | Owner | S | none | Backlog | todo |
@@ -181,11 +181,11 @@ The amendments from the 2026-10-06 consistency pass are applied in place; no sep
 | WS9-05 | Make the `.org` domains redirect with the path intact | WS9 | P2 | W2 | Owner | S | none | Backlog | done (owner 2026-11-23; #327, #330) |
 | WS9-06b | Write one runbook file for LRC, Open States, Supabase and email | WS9 | P1 | W2 | Opus | M | WS9-04 | Core | awaiting-owner (#355; owner confirms [verify] items in WS9-11a) |
 | WS9-08 | Inventory vendors, list what does not transfer, and define the one monthly check | WS9 | P2 | W2 | Sonnet | S | WS9-04 | Core | awaiting-owner (#355; owner fills [owner] cells and the calendar reminder) |
-| WS9-11b | Check that the migrations rebuild the production schema | WS9 | P2 | W2 | Opus | S | none | Backlog | todo |
+| WS9-11b | Check that the migrations rebuild the production schema | WS9 | P2 | W2 | Opus | S | none | Backlog | review (#365) |
 | WS9-07 | Catalogue every env var by name and purpose, with a one-way drift test | WS9 | P2 | W2 (after WS5-02; target 12-11) | Sonnet | S | WS9-04, WS5-02 (soft: WS5-01b) | Backlog | todo |
 | WS9-10 | Write the 2027 session runbook: go/no-go list, key dates, daily and weekly checks | WS9 | P1 | W2 | Sonnet | S | WS9-03, WS9-06a, WS9-06b, WS9-08 | Core | done (#355) |
-| WS9-11a | Run the database backup and restore drill | WS9 | P1 | FZ | Owner | M | WS9-06b | Backlog | todo |
-| WS9-12 | Run the session go/no-go and record the result | WS9 | P1 | FZ | Sonnet | S | WS9-10 | Backlog | todo |
+| WS9-11a | Run the database backup and restore drill | WS9 | P1 | FZ | Owner | M | WS9-06b | Backlog | awaiting-owner (#365) |
+| WS9-12 | Run the session go/no-go and record the result | WS9 | P1 | FZ | Sonnet | S | WS9-10 | Backlog | awaiting-owner (#365) |
 | WS9-13 | Verify the roster after the newly elected members are seated | WS9 | P0 | FZ→W3 (2027-01-02 → 01-08) | Owner | S | WS9-10 | Core | todo |
 | WS9-14 | Review session operations, trim what did not earn its keep, and hand the ops floor to WS5-16 | WS9 | P1 | W4 (merge by 2027-04-24) | Sonnet | S | WS9-12, WS9-13 (soft: WS5-13) | Backlog | todo |
 

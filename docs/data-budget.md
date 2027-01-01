@@ -88,9 +88,49 @@ For an immediate stop, follow [`docs/ops/runbooks/legiscan.md`](ops/runbooks/leg
 
 Undo by deleting the variable (and redeploying Vercel).
 
+## Session rehearsal
+
+WS4-15, run 2027-01-01. **Result: the projected peak is February 2027, about 3,900–5,500 LegiScan queries.** The low end is under the 5,000 planning target. The high end is over it, at 55% of the 10,000 cap. This replaces the 2026-10-06 table above for planning.
+
+**Inputs** (read-only, aggregate counts, one row per month):
+
+```sql
+with s as (select id, session, introduced_date, legiscan_history from ky_bills
+            where session in ('2025 Regular Session','2026 Regular Session')),
+d as (select distinct s.session, s.id, left(h->>'date',10) as day from s,
+        jsonb_array_elements(case when jsonb_typeof(s.legiscan_history)='array'
+                                  then s.legiscan_history else '[]'::jsonb end) h)
+select session, left(day,7) as month, 'bill-days' as input, count(*) as n from d where day is not null group by 1,2
+union all select session, to_char(introduced_date,'YYYY-MM'), 'introduced', count(*) from s where introduced_date is not null group by 1,2
+union all select s.session, to_char(v.date,'YYYY-MM'), 'roll calls', count(*) from ky_votes v join s on s.id=v.bill_id group by 1,2
+order by 1,3,2;
+```
+
+| Input | Jan 2025 | Feb 2025 | Mar 2025 | Jan 2026 | Feb 2026 | Mar 2026 | Apr 2026 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Bills introduced | 295 | 953 | 193 | 778 | 518 | 410 | 31 |
+| Bill-days with actions | 359 | 3,163 | 1,867 | 1,679 | 1,714 | 2,970 | 669 |
+| Roll calls | 4 | 169 | 528 | 45 | 161 | 420 | 260 |
+
+**Formula:** total = bill-days × *f* + roll calls + fixed load. A bill's introduction is one of its bill-days, so first pickup is not added again. *f* is 1.0 (low: one fetch per bill per active day) to 1.5 (high: some bills change between the day's runs; the same ratio as 2026-10-06). Fixed load is about 580 a month: the ~400 above plus ~180 for the three extra daily bills runs. 2027 is a 30-day odd-year session like 2025, so the 2025 months are used as measured. The 2026-10-06 method scaled March 2026 and put the peak in March; the 2025 record puts it in February.
+
+| Month | Bill fetches | Roll calls | Fixed | **Low** | **High** |
+|---|---:|---:|---:|---:|---:|
+| Jan 2027 | 359–540 | 4 | 580 | **~950** | **~1,100** |
+| Feb 2027 | 3,163–4,745 | 169 | 580 | **~3,900** | **~5,500** |
+| Mar 2027 | 1,867–2,800 | 528 | 580 | **~3,000** | **~3,900** |
+
+First pickup fits the caps: bills sync 250 a run × 4 Vercel runs a day is 1,000 a day, against 295 bills in January 2025 and 953 in February 2025.
+
+**Checklist:** counter counts attempts (WS4-02) yes · unbudgeted scripts denied (WS4-03a) yes · bills cap on and resumable (WS4-06) yes · parser tests (WS4-05) not merged · Console AI limit (WS4-07) not merged · pace breaches (WS4-08) not merged, so the Monday quota check is the only pace signal · one bills job, no votes cron (WS4-12, WS4-13) not merged, so the projection uses today's jobs.
+
+**Measured 2027-01-01:** counter 228 (Oct), 173 (Nov), 245 (Dec); failed attempts 0; early-stop streak 0. The session preview spent 2 queries: LegiScan lists "2027 Regular Session" with 0 bills. The LRC calendar page sends no `ETag` or `Last-Modified`, so conditional requests (DEFERRED 4.10) are not possible there. LRC fetches by source were **not measured**; the table below is still an estimate.
+
+**Decision note:** no cap or schedule changes before 2027-01-05. If the February count passes 5,000 by the 15th, first cut the Vercel bills sync from four runs a day to two in a small PR, then apply the paid-tier trigger above.
+
 ## LRC load by source
 
-The Kentucky LRC has no API. Every fetch sends the `KnowYourVoteKentucky/1.0 (+https://kyvky.com; <job-name>)` User-Agent, is serial, and is at most 1 request a second per host (operating manual §4). The hosts are `apps.legislature.ky.gov` and `legislature.ky.gov`. WS4-15 measures each row.
+The Kentucky LRC has no API. Every fetch sends the `KnowYourVoteKentucky/1.0 (+https://kyvky.com; <job-name>)` User-Agent, is serial, and is at most 1 request a second per host (operating manual §4). The hosts are `apps.legislature.ky.gov` and `legislature.ky.gov`. WS4-15 did not measure these rows (see above).
 
 | Source | Load | Measured or estimated |
 |---|---|---|

@@ -129,6 +129,19 @@ Useful to run manually if something looks off after a large sync:
 
 ---
 
+## 2027 session start (product)
+
+Owner checks for 2027-01-05 and 01-06, from WS6-19. Ordinary page views; tick each one.
+
+- [ ] Home no longer shows the interim countdown or the seats-changed callout, and its banner shows January 5 – March 30, 2027.
+- [ ] `/bills` opens on the 2027 Regular Session: an empty state until bills arrive, then the list.
+- [ ] One bill page and one member profile load with no console errors, and "Show how members voted" opens on a 2026 roll call.
+- [ ] Find my legislators shows the newly seated members (with WS9-13, by 2027-01-08).
+
+Not checked: "Today in Frankfort" on the home page (WS6-10) and email-link login (WS6-12a), because neither was built.
+
+---
+
 ## Going live
 
 When A–F are checked:
